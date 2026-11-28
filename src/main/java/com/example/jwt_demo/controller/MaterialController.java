@@ -238,6 +238,7 @@ public class MaterialController {
         newMat.setMaterialTextures(mat.getMaterialTextures());
         newMat.setMaterialFinishType(mat.getMaterialFinishType());
         newMat.setMaterialGrainPatterns(mat.getMaterialGrainPatterns());
+        newMat.setVendorReference(mat.getVendorReference());
 
         // ============ Name ============================
         // later check with AI if this is not bad
@@ -343,6 +344,7 @@ public class MaterialController {
         existingMat.setMaterialTextures(mat.getMaterialTextures());
         existingMat.setMaterialFinishType(mat.getMaterialFinishType());
         existingMat.setMaterialGrainPatterns(mat.getMaterialGrainPatterns());
+        existingMat.setVendorReference(mat.getVendorReference());
 
 
 

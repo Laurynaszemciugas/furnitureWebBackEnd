@@ -56,6 +56,7 @@ public class Materials {
     @JoinColumn(name = "user_id")
     private User user;
     private String materialUrl;
+    private String vendorReference;
     @RequiredField
     private String careInstructions;
     @RequiredField

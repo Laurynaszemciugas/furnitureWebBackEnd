@@ -170,10 +170,30 @@ public class OrderAcceptingModels {
 
                     if(productData.getProductMultiple()!=null){
 
+                        System.out.println("Found Multiiiiiiiiiiiiiiiiiiii");
+
 
                         ProductMultiple product = multipleProductRepository.findById(productData.getProductMultiple().getId()).orElseThrow();
 
                         Long productAmountNeeded = productData.getAmountOfProduct();
+
+
+                        if(product.isStockCalculatedManually()){
+
+                            Long stock = product.getStockQuantity();
+
+                            if (productAmountNeeded >= stock) {
+                                bannedOrders.add(orderId);
+                                break;
+                            }
+                            else {
+                                percentageNeeded += ((double) productAmountNeeded / (double) stock) * 100;
+                            }
+
+                            orderCalculation.add(new MostOrders(orders, percentageNeeded));
+
+                            continue;
+                        }
 
                         for (var materials : product.getMaterials()) {
 
@@ -216,10 +236,30 @@ public class OrderAcceptingModels {
                     }
                     else{
 
+                        System.out.println("Found normalllll");
+
 
                         Product product = productRepository.findById(productData.getProduct().getId()).orElseThrow();
 
                         Long productAmountNeeded = productData.getAmountOfProduct();
+
+
+                        if(product.isStockCalculatedManually()){
+
+                            Long stock = product.getStockQuantity();
+
+                            if (productAmountNeeded >= stock) {
+                                bannedOrders.add(orderId);
+                                break;
+                            }
+                            else {
+                                percentageNeeded += ((double) productAmountNeeded / (double) stock) * 100;
+                            }
+
+                            orderCalculation.add(new MostOrders(orders, percentageNeeded));
+
+                            continue;
+                        }
 
                         for (var materials : product.getMaterials()) {
 
@@ -294,37 +334,104 @@ public class OrderAcceptingModels {
             for (var productData : acceptedOrder.getOrders().getProductsData()) {
 
 
-                Product product = productRepository.findById(productData.getProduct().getId()).orElseThrow();
+                if(productData.getProductMultiple() != null){
 
-                Long productAmountNeeded = productData.getAmountOfProduct();
+                    ProductMultiple product = multipleProductRepository.findById(productData.getProductMultiple().getId()).orElseThrow();
 
-                for (var material : product.getMaterials()) {
+                    Long productAmountNeeded = productData.getAmountOfProduct();
 
 
-                    Materials inTheDb = new Materials();
+                    if (product.isStockCalculatedManually()) {
+                        Long stock = product.getStockQuantity();
 
-                    for (var materialInDb : allMaterials) {
-                        if (material.getMaterials().getId().equals(materialInDb.getId())) {
-                            inTheDb = materialInDb;
+                        Long newStock = stock - productAmountNeeded;
+
+                        if (newStock < 0) {
+
+                            canOrderBeAccepted = false;
+
+                        }
+
+                    } else {
+                        for (var material : product.getMaterials()) {
+
+
+                            Materials inTheDb = new Materials();
+
+                            for (var materialInDb : allMaterials) {
+                                if (material.getMaterials().getId().equals(materialInDb.getId())) {
+                                    inTheDb = materialInDb;
+                                }
+                            }
+
+                            Long materialNeeded = material.getAmountUsed();
+
+                            Long totalMaterialNeeded = productAmountNeeded * materialNeeded;
+
+
+                            Long materialStock = inTheDb.getInStock();
+
+                            Long newStock = materialStock - totalMaterialNeeded;
+
+                            if (newStock < 0) {
+
+                                canOrderBeAccepted = false;
+
+                            }
+
                         }
                     }
 
-                    Long materialNeeded = material.getAmountUsed();
-
-                    Long totalMaterialNeeded = productAmountNeeded * materialNeeded;
-
-
-                    Long materialStock = inTheDb.getInStock();
-
-                    Long newStock = materialStock - totalMaterialNeeded;
-
-                    if (newStock < 0) {
-
-                        canOrderBeAccepted = false;
-
-                    }
-
                 }
+                else {
+
+                    Product product = productRepository.findById(productData.getProduct().getId()).orElseThrow();
+
+                    Long productAmountNeeded = productData.getAmountOfProduct();
+
+
+                    if (product.isStockCalculatedManually()) {
+                        Long stock = product.getStockQuantity();
+
+                        Long newStock = stock - productAmountNeeded;
+
+                        if (newStock < 0) {
+
+                            canOrderBeAccepted = false;
+
+                        }
+
+                    } else {
+                        for (var material : product.getMaterials()) {
+
+
+                            Materials inTheDb = new Materials();
+
+                            for (var materialInDb : allMaterials) {
+                                if (material.getMaterials().getId().equals(materialInDb.getId())) {
+                                    inTheDb = materialInDb;
+                                }
+                            }
+
+                            Long materialNeeded = material.getAmountUsed();
+
+                            Long totalMaterialNeeded = productAmountNeeded * materialNeeded;
+
+
+                            Long materialStock = inTheDb.getInStock();
+
+                            Long newStock = materialStock - totalMaterialNeeded;
+
+                            if (newStock < 0) {
+
+                                canOrderBeAccepted = false;
+
+                            }
+
+                        }
+                    }
+                }
+
 
 
             }

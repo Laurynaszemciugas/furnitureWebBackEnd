@@ -110,7 +110,7 @@ public class ScheduledCode {
     // material cost traker and checker
     // ===============================================================
     @SneakyThrows
-    @Scheduled(cron = "0 */1 * * * MON-FRI")
+    @Scheduled(cron = "0 */1 * * * *")
     @Transactional
     public void materialCostTrakerAndChanger(){
 
@@ -121,35 +121,83 @@ public class ScheduledCode {
             for(var s :materials) {
 
                 if(s.getMaterialUrl() == null){
-                    System.out.println("Found null url skip");
                     continue;
                 }
+
+                Double newPrice = 0.0;
                 List<PriceResult> items = scraper.scraper(s.getMaterialUrl());
-                // sort so the cheapest is at the top
-                items.sort(Comparator.comparingDouble(PriceResult::getPrice));
 
-                // check if the current price is cheaper or higher than the DB new
 
-                PriceResult materialFromInternet = items.get(0); // get the cheapest one hopefully its always right one because user chosen the right one
+                System.out.println(items);
 
+
+                if(s.getVendorReference() != null) {
+
+                    System.out.println("Multiple items exists");
+
+                    for (var check : items) {
+                        if (check.getMultipleVendors().isEmpty()) {
+                            System.out.println("Check normally");
+                            if (check.getVendorName().equals(s.getVendorReference())) {
+                                newPrice = check.getPrice();
+                                break;
+                            }
+                        } else {
+
+                            for (var multiVendor : check.getMultipleVendors()) {
+                                System.out.println("Check inside multi");
+                                if (multiVendor.getVendorName().equals(s.getVendorReference())) {
+                                    System.out.println("FOUND");
+                                    newPrice = multiVendor.getPrice();
+                                    System.out.println(multiVendor.getPrice());
+                                    break;
+                                }
+                            }
+
+                        }
+                    }
+                }
+                else {
+
+                    System.out.println("No multiple items");
+
+
+                    // sort so the cheapest is at the top
+                    items.sort(Comparator.comparingDouble(PriceResult::getPrice));
+
+                    // check if the current price is cheaper or higher than the DB new
+
+                    PriceResult materialFromInternet;
+
+
+                    try {
+                        materialFromInternet = items.get(0); // get the cheapest one hopefully its always right one because user chosen the right one
+                        newPrice = materialFromInternet.getPrice();
+                    } catch (Exception e) {
+                        break;
+                    }
+                }
                 Double dbPrice = s.getUnitPrice();
-                Double internetPrice = materialFromInternet.getPrice();
 
-                if(dbPrice.equals(internetPrice)){
+                if(dbPrice.equals(newPrice)){
+
+                    System.out.println(dbPrice);
+                    System.out.println(newPrice);
+                    System.out.println("PRICE THE SAME ");
                     continue;
                 }
                 else{
 
                     logic.addNewNotification(logic.extractMainImage(null,s.getImages()),
-                            String.format("Material %s [%d] price is changed",s.getMaterialName(),s.getId()),
-                            String.format("Material old price - [%.2f] ",s.getUnitPrice()),String.format("new material price [%.2f]",internetPrice),
+                            String.format("Material %s [%d id] price have changed",s.getMaterialName(),s.getId()),
+                            String.format("Material old price - [%.2f] ",s.getUnitPrice()),String.format("new material price [%.2f]",newPrice),
                             NotificationTypes.PRICE,
                             s.getId(),
                             null,
                             s.getUser().getId());
 
                     Materials mat = materialRepository.findById(s.getId()).orElseThrow();
-                    mat.setUnitPrice(internetPrice);
+                    mat.setUnitPrice(newPrice);
                     materialRepository.save(mat);
 
 
@@ -181,9 +229,19 @@ public class ScheduledCode {
 
         if(!normalProducts.isEmpty()){
 
+            // notification stuff
+            Product products = new Product();
+            Long amount = 0L;
+            Long userId = 0L;
+
+
             for(var s : normalProducts){
                 Product product = productRepository.findById(s).orElseThrow();
                 Materials material = materialRepository.findById(materialId).orElseThrow();
+
+                products = product;
+                userId = material.getUser().getId();
+                amount++;
 
                 Double totalMaterialCost = 0.0;
 
@@ -202,25 +260,33 @@ public class ScheduledCode {
 
                 productRepository.save(product);
 
-                logic.addNewNotification(logic.extractMainImage(product.getImages(),null),
-                        String.format("Normal product %s material price have changed",product.getProductName()),
-                        "Product material cost have changed the actual cost didn't please check the price and change the price of the actual product if necessary",null,
-                        NotificationTypes.PRICE,
-                        s,
-                        null,
-                        material.getUser().getId());
 
             }
 
 
+            logic.addNewNotification(logic.extractMainImage(products.getImages(),null),
+                    String.format("Product %s material price have changed",products.getProductName()),
+                    "Product material cost has changed for " + amount + " individual products"  ,"Single products",
+                    NotificationTypes.PRICE,
+                    null,
+                    null,
+                    userId);
         }
 
         if(!multiProducts.isEmpty()){
+
+            // notification stuff
+            ProductMultiple products = new ProductMultiple();
+            Long amount = 0L;
+            Long userId = 0L;
 
             for(var s : multiProducts){
                 ProductMultiple product = multipleProductRepository.findById(s).orElseThrow();
                 Materials material = materialRepository.findById(materialId).orElseThrow();
 
+                products = product;
+                userId = material.getUser().getId();
+                amount++;
 
                 Double totalMaterialCost = 0.0;
 
@@ -239,17 +305,16 @@ public class ScheduledCode {
 
                 multipleProductRepository.save(product);
 
-
-                logic.addNewNotification(logic.extractMainImage(product.getImages(),null),
-                        String.format("Multi variant product %s material price have changed",product.getProductName()),
-                        "Product material cost have changed the actual cost didn't please check the price and change the price of the actual product if necessary",null,
-                        NotificationTypes.PRICE,
-                        s,
-                        null,
-                        material.getUser().getId());
-
             }
 
+
+            logic.addNewNotification(logic.extractMainImage(products.getImages(),null),
+                    String.format("Product %s material price have changed",products.getProductName()),
+                    "Product material cost has changed for " + amount + " individual products"  ,"Multi variant products",
+                    NotificationTypes.PRICE,
+                    null,
+                    null,
+                    userId);
 
 
 
@@ -304,9 +369,11 @@ public class ScheduledCode {
     // ===============================================================
     // Timed recheck if possible to make orders that were marked as lack of supply
     // ===============================================================
-    @Scheduled(cron = "0 */30 * * * MON-FRI")
+    @Scheduled(cron = "0 */30 * * * *")
     @Transactional
     public void startLackOfSupply(){
+
+        System.out.println("Check started");
 
         List<Long> users = userRepository.getIdsOfAdmins();
 
