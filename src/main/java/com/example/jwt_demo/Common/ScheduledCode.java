@@ -110,11 +110,11 @@ public class ScheduledCode {
     // material cost traker and checker
     // ===============================================================
     @SneakyThrows
-    @Scheduled(cron = "0 */1 * * * *")
+    @Scheduled(cron = "0 */10 * * * *")
     @Transactional
     public void materialCostTrakerAndChanger(){
 
-        List<Materials> materials = materialRepository.findAll();
+        List<Materials> materials = materialRepository.getAllUsableMaterials();
 
         if(!materials.isEmpty()){
 
@@ -201,7 +201,7 @@ public class ScheduledCode {
                     materialRepository.save(mat);
 
 
-                    changeProductMaterialCosts(mat.getId());
+                    logic.changeProductMaterialCosts(mat.getId());
 
                 }
 
@@ -216,112 +216,7 @@ public class ScheduledCode {
     }
 
 
-    public void changeProductMaterialCosts(Long materialId){
 
-
-        List<Long> normalProducts = productRepository.idsOfNormalProductComparedToMaterial(materialId);
-
-        List<Long> multiProducts = productRepository.idsOfMultiProductComparedToMaterial(materialId);
-
-        System.out.println(normalProducts.isEmpty());
-        System.out.println(multiProducts.isEmpty());
-
-
-        if(!normalProducts.isEmpty()){
-
-            // notification stuff
-            Product products = new Product();
-            Long amount = 0L;
-            Long userId = 0L;
-
-
-            for(var s : normalProducts){
-                Product product = productRepository.findById(s).orElseThrow();
-                Materials material = materialRepository.findById(materialId).orElseThrow();
-
-                products = product;
-                userId = material.getUser().getId();
-                amount++;
-
-                Double totalMaterialCost = 0.0;
-
-                for(var mats : product.getMaterials()){
-
-                    if(mats.getMaterials().equals(material)) {
-                        mats.setUnitPrice(material.getUnitPrice());
-                    }
-                }
-
-                for(var mats : product.getMaterials()){
-                    totalMaterialCost += mats.getUnitPrice();
-                }
-
-                product.setMaterialCost(totalMaterialCost);
-
-                productRepository.save(product);
-
-
-            }
-
-
-            logic.addNewNotification(logic.extractMainImage(products.getImages(),null),
-                    String.format("Product %s material price have changed",products.getProductName()),
-                    "Product material cost has changed for " + amount + " individual products"  ,"Single products",
-                    NotificationTypes.PRICE,
-                    null,
-                    null,
-                    userId);
-        }
-
-        if(!multiProducts.isEmpty()){
-
-            // notification stuff
-            ProductMultiple products = new ProductMultiple();
-            Long amount = 0L;
-            Long userId = 0L;
-
-            for(var s : multiProducts){
-                ProductMultiple product = multipleProductRepository.findById(s).orElseThrow();
-                Materials material = materialRepository.findById(materialId).orElseThrow();
-
-                products = product;
-                userId = material.getUser().getId();
-                amount++;
-
-                Double totalMaterialCost = 0.0;
-
-                for(var mats : product.getMaterials()){
-                    if(mats.getMaterials().equals(material)) {
-                        mats.setUnitPrice(material.getUnitPrice());
-                    }
-                }
-
-
-                for(var mats : product.getMaterials()){
-                    totalMaterialCost += mats.getUnitPrice();
-                }
-
-                product.setMaterialCost(totalMaterialCost);
-
-                multipleProductRepository.save(product);
-
-            }
-
-
-            logic.addNewNotification(logic.extractMainImage(products.getImages(),null),
-                    String.format("Product %s material price have changed",products.getProductName()),
-                    "Product material cost has changed for " + amount + " individual products"  ,"Multi variant products",
-                    NotificationTypes.PRICE,
-                    null,
-                    null,
-                    userId);
-
-
-
-        }
-
-
-    }
 
 
     // ===============================================================

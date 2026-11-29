@@ -10,18 +10,16 @@ import com.example.jwt_demo.DTOS.DashBoard.MaterialLowNo;
 import com.example.jwt_demo.DTOS.Material.*;
 import com.example.jwt_demo.DTOS.Product.ComboBoxMaterial;
 import com.example.jwt_demo.DTOS.StockMovement.StockMovementGrid;
-import com.example.jwt_demo.Entity.Materials;
+import com.example.jwt_demo.Entity.*;
 import com.example.jwt_demo.Entity.ProductJoin.ProductMaterials;
 import com.example.jwt_demo.Entity.StockMovement;
-import com.example.jwt_demo.Entity.User;
 import com.example.jwt_demo.Enums.*;
 import com.example.jwt_demo.FilterDTO.Material.MaterialFilterHolder;
 import com.example.jwt_demo.FilterDTO.Material.MaterialViewOnProductUsageFilter;
-import com.example.jwt_demo.repository.MaterialRepository;
-import com.example.jwt_demo.repository.StockMovementRepository;
-import com.example.jwt_demo.repository.UserRepository;
+import com.example.jwt_demo.repository.*;
 import com.example.jwt_demo.security.CustomUserDetails;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +29,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/material")
@@ -56,6 +55,12 @@ public class MaterialController {
 
     @Autowired
     UserRepository userRepository;
+
+    @Autowired
+    ProductRepository productRepository;
+
+    @Autowired
+    MultipleProductRepository multipleProductRepository;
 
     @Autowired
     ActionMaker actionMaker;
@@ -475,7 +480,7 @@ public class MaterialController {
 
 
     @GetMapping("/deleteMaterial/{id}")
-    public ResponseEntity<ErrorResponse> deleteMaterial(@PathVariable Long id){
+    public ResponseEntity<?> deleteMaterial(@PathVariable Long id){
 
         CustomUserDetails user = common.getUserData();
 
@@ -483,9 +488,48 @@ public class MaterialController {
 
         try{
 
-            materialRepository.deleteById(id);
+            materialRepository.delete(material);
+
+            actionMaker.makeAction(String.format("Material %s was deleted successfully",material.getMaterialName()),user.getId(),null,ActionTrackerEnum.USER, ActionDesciptionEnum.Material_Deleted);
+
+            return ResponseEntity.ok(new ErrorResponse(String.format("Material %s was deleted successfully",material.getMaterialName()), Warnings.OK));
 
         }catch (Exception e){
+
+
+            // get all types of items
+            List<Long> products = productRepository.idsOfNormalProductComparedToMaterial(material.getId());
+
+            List<Long> productMultiple =productRepository.idsOfMultiProductComparedToMaterial(material.getId());
+
+            if(products.isEmpty() && productMultiple.isEmpty()) {
+
+
+                material.setEnabled(ActiveInactive.INACTIVE);
+
+                materialRepository.save(material);
+
+                actionMaker.makeAction(String.format("Material %s was set to Inactive successfully",material.getMaterialName()),user.getId(),null,ActionTrackerEnum.SYSTEM, ActionDesciptionEnum.Material_Status_Change);
+                return ResponseEntity.ok(new ErrorResponse(String.format("Material %s was set to Inactive successfully",material.getMaterialName()), Warnings.OK));
+            }
+            else{
+                return ResponseEntity.ok(new MaterialConfirmationToRemove("Material  " + material.getMaterialName(),
+                        "Please verify that you are aware that products that contain this material will be effected",
+                        id,
+                        productRepository.prodsOfNormalProductComparedToMaterial(material.getId()),
+                        productRepository.prodsOfMultiProductComparedToMaterial(material.getId())));
+            }
+        }
+
+
+    }
+
+    @GetMapping("/confirmDeactivateMaterial/{id}")
+    public ResponseEntity<ErrorResponse> confirmDeleteMaterial(@PathVariable Long id){
+
+        CustomUserDetails user = common.getUserData();
+
+        Materials material = materialRepository.findById(id).orElseThrow();
 
 
             material.setEnabled(ActiveInactive.INACTIVE);
@@ -494,14 +538,67 @@ public class MaterialController {
 
             actionMaker.makeAction(String.format("Material %s was set to Inactive successfully",material.getMaterialName()),user.getId(),null,ActionTrackerEnum.SYSTEM, ActionDesciptionEnum.Material_Status_Change);
 
-            return ResponseEntity.ok(new ErrorResponse(  material.getMaterialName() + " was set to Inactive successfully", Warnings.OK));
+            // get all types of items
+            List<Long> products = productRepository.idsOfNormalProductComparedToMaterial(material.getId());
 
-        }
+            List<Long> productMultiple =productRepository.idsOfMultiProductComparedToMaterial(material.getId());
 
-        actionMaker.makeAction(String.format("Material %s was deleted successfully",material.getMaterialName()),user.getId(),null,ActionTrackerEnum.USER, ActionDesciptionEnum.Material_Deleted);
+            long amount = products.size();
+            amount += productMultiple.size();
 
-        return ResponseEntity.ok(new ErrorResponse(String.format("Material %s was deleted successfully",material.getMaterialName()), Warnings.OK));
+            for(var s : products){
+
+
+                Product prod = productRepository.findById(s).orElseThrow();
+
+                System.out.println(prod.getProductName());
+
+                prod.getMaterials().removeIf(
+                        m -> Objects.equals(m.getMaterials().getId(), material.getId())
+                );
+
+                productRepository.save(prod);
+            }
+
+            for(var s : productMultiple){
+
+                ProductMultiple prod = multipleProductRepository.findById(s).orElseThrow();
+
+                System.out.println(prod.getProductName());
+
+
+                prod.getMaterials().removeIf(
+                        m -> Objects.equals(m.getMaterials().getId(), material.getId())
+                );
+
+                multipleProductRepository.save(prod);
+            }
+
+
+        databaseChecks.calculateProductsStock(null,false);
+
+// modify the price of the material reuse that in databasechecks or logic
+
+
+        logic.addNewNotification(logic.extractMainImage(null,material.getImages()),
+                "Material was removed from products",
+                String.format("%d products were modified ", amount),null,
+                NotificationTypes.SYSTEM,
+                null,
+                null,
+                user.getId());
+
+        logic.reCalculateProductsMaterialCost();
+
+
+
+        return ResponseEntity.ok(new ErrorResponse(String.format("Material %s was set to Inactive successfully",material.getMaterialName()), Warnings.OK));
+
+
+
     }
+
+
 
 
     @GetMapping("/getMaterial/{id}")

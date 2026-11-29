@@ -298,23 +298,29 @@ public class DatabaseChecks {
                 if(prods.getMultipleItems() == true) {
 
 
-                    String limitingMaterial = null;
-                    Long lowestAmountToMake = 0L;
+
 
 
                     for(var multi : prods.getProductMultiples()) {
+
+                        String limitingMaterial = null;
+                        Long lowestAmountToMake = 0L;
+
                         System.out.println(multi.getMaterials());
 
                         if (multi.isStockCalculatedManually()) {
                             continue;
                         }
 
+                        if(multi.getMaterials().isEmpty()){
+                            multi.setStock(Stock.No_Stock);
+                            multi.setStockQuantity(0L);
+                            multipleProductRepository.save(multi);
+                            continue;
+                        }
+
 
                         for (var matStats : multi.getMaterials()) {
-
-                            if (multi.getMaterials().isEmpty()) {
-                                continue;
-                            }
 
 
                             Long amountUsed = matStats.getAmountUsed();
@@ -384,12 +390,21 @@ public class DatabaseChecks {
                         continue;
                     }
 
+                    if(prods.getMaterials().isEmpty()){
+                        prods.setStock(Stock.No_Stock);
+                        prods.setStockQuantity(0L);
+                        productRepository.save(prods);
+                        continue;
+                    }
+
 
                     for (var matStats : prods.getMaterials()) {
 
                         if (prods.getMaterials().isEmpty()) {
                             continue;
                         }
+
+
 
 
                         Long amountUsed = matStats.getAmountUsed();

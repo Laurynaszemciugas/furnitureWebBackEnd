@@ -1,18 +1,7 @@
+Make so if all items inside the product which is multi variant are invisible make the product entity visibility - unvisible
 
+fix the issue where on the product maker on multi and normal one the grid that calculates total is not calculating unless you add or subtract item
 
-ADD the product step requirement
+fix the issue where going multiple times at the same time in the like add new product page just copy paste copy past dublicates stuff just add remove i assume
 
-
-
-modifications
-Database cehck orderFinishedDeductReserve()
-
-
-
-images convert images are static so if you use diffren pc localhost doesnt work
-
-
-
-
-
-checkOrderSteps database checks to make the manufactoring steps change their needed amount to complete
+charts of stats of items

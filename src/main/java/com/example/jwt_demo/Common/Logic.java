@@ -32,6 +32,12 @@ public class Logic {
     @Autowired
     NotificationRepository notificationRepository;
 
+    @Autowired
+    ProductRepository productRepository;
+
+    @Autowired
+    MultipleProductRepository multipleProductRepository;
+
     public LocalDateTime dateConverter(LocalDate givenDate) {
 
         if (givenDate == null || givenDate.equals(LocalDate.of(1000, 12, 12))) {
@@ -137,6 +143,154 @@ public class Logic {
         }
 
         return mainImage;
+
+    }
+
+    public void reCalculateProductsMaterialCost(){
+
+        List<Product> normalProducts = productRepository.findAll();
+
+        List<ProductMultiple> multiProducts = multipleProductRepository.findAll();
+
+
+        if(!normalProducts.isEmpty()){
+            for(var s : normalProducts){
+
+                for(var mats : s.getMaterials()){
+
+                    mats.setUnitPrice(mats.getMaterials().getUnitPrice());
+
+                }
+
+                productRepository.save(s);
+
+            }
+        }
+        if(!multiProducts.isEmpty()){
+            for(var s : multiProducts){
+
+
+                for(var mats : s.getMaterials()){
+
+                    mats.setUnitPrice(mats.getMaterials().getUnitPrice());
+
+                }
+
+                multipleProductRepository.save(s);
+
+            }
+        }
+
+
+
+
+    }
+
+
+    public void changeProductMaterialCosts(Long materialId){
+
+
+        List<Long> normalProducts = productRepository.idsOfNormalProductComparedToMaterial(materialId);
+
+        List<Long> multiProducts = productRepository.idsOfMultiProductComparedToMaterial(materialId);
+
+        System.out.println(normalProducts.isEmpty());
+        System.out.println(multiProducts.isEmpty());
+
+
+        if(!normalProducts.isEmpty()){
+
+            // notification stuff
+            Product products = new Product();
+            Long amount = 0L;
+            Long userId = 0L;
+
+
+            for(var s : normalProducts){
+                Product product = productRepository.findById(s).orElseThrow();
+                Materials material = materialRepository.findById(materialId).orElseThrow();
+
+                products = product;
+                userId = material.getUser().getId();
+                amount++;
+
+                Double totalMaterialCost = 0.0;
+
+                for(var mats : product.getMaterials()){
+
+                    if(mats.getMaterials().equals(material)) {
+                        mats.setUnitPrice(material.getUnitPrice());
+                    }
+                }
+
+                for(var mats : product.getMaterials()){
+                    totalMaterialCost += mats.getUnitPrice();
+                }
+
+                product.setMaterialCost(totalMaterialCost);
+
+                productRepository.save(product);
+
+
+            }
+
+
+            addNewNotification(extractMainImage(products.getImages(),null),
+                    String.format("Product %s material price have changed",products.getProductName()),
+                    "Product material cost has changed for " + amount + " individual products"  ,"Single products",
+                    NotificationTypes.PRICE,
+                    null,
+                    null,
+                    userId);
+        }
+
+        if(!multiProducts.isEmpty()){
+
+            // notification stuff
+            ProductMultiple products = new ProductMultiple();
+            Long amount = 0L;
+            Long userId = 0L;
+
+            for(var s : multiProducts){
+                ProductMultiple product = multipleProductRepository.findById(s).orElseThrow();
+                Materials material = materialRepository.findById(materialId).orElseThrow();
+
+                products = product;
+                userId = material.getUser().getId();
+                amount++;
+
+                Double totalMaterialCost = 0.0;
+
+                for(var mats : product.getMaterials()){
+                    if(mats.getMaterials().equals(material)) {
+                        mats.setUnitPrice(material.getUnitPrice());
+                    }
+                }
+
+
+                for(var mats : product.getMaterials()){
+                    totalMaterialCost += mats.getUnitPrice();
+                }
+
+                product.setMaterialCost(totalMaterialCost);
+
+                multipleProductRepository.save(product);
+
+            }
+
+
+            addNewNotification(extractMainImage(products.getImages(),null),
+                    String.format("Product %s material price have changed",products.getProductName()),
+                    "Product material cost has changed for " + amount + " individual products"  ,"Multi variant products",
+                    NotificationTypes.PRICE,
+                    null,
+                    null,
+                    userId);
+
+
+
+        }
+
 
     }
 

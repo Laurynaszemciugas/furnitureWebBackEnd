@@ -12,6 +12,7 @@ import com.example.jwt_demo.DTOS.Product.ProductLowStockList;
 import com.example.jwt_demo.DTOS.Product.ProductPerformanceReport;
 import com.example.jwt_demo.DTOS.Product.ProductReportPieChart;
 import com.example.jwt_demo.Entity.Product;
+import com.example.jwt_demo.Entity.ProductMultiple;
 import com.example.jwt_demo.Enums.Category;
 import com.example.jwt_demo.Enums.Stock;
 import com.example.jwt_demo.Enums.Visibility;
@@ -68,7 +69,7 @@ SELECT new com.example.jwt_demo.DTOS.Product.ProductFeedModel(
     ),
 
     (
-        SELECT distinct FUNCTION('GROUP_CONCAT', pm.stock)
+        SELECT FUNCTION('GROUP_CONCAT',  pm.stock)
         FROM ProductMultiple pm
         WHERE pm.product.id = p.id
     )
@@ -80,6 +81,23 @@ LEFT JOIN ProductImageData i
     AND i.imageLogic = 'Main'
 
 WHERE p.user.id = :userId
+
+AND (
+    :visibility IS NOT NULL
+    OR p.multipleItems IS NULL
+    OR p.multipleItems = false
+    OR NOT EXISTS (
+        SELECT 1
+        FROM ProductMultiple pm
+        WHERE pm.product.id = p.id
+    )
+    OR EXISTS (
+        SELECT 1
+        FROM ProductMultiple pm
+        WHERE pm.product.id = p.id
+        AND pm.visibility = com.example.jwt_demo.Enums.Visibility.Visible
+    )
+)
 
 AND (:category IS NULL OR p.category = :category)
 
@@ -908,6 +926,27 @@ WHERE
     WHERE pm.materials.id = :materialId
 """)
     List<Long> idsOfMultiProductComparedToMaterial(
+            @Param("materialId") Long materialId
+    );
+
+    @Query("""
+    SELECT DISTINCT p
+    FROM Product p
+    JOIN p.materials pm
+    WHERE pm.materials.id = :materialId
+""")
+    List<Product> prodsOfNormalProductComparedToMaterial(
+            @Param("materialId") Long materialId
+    );
+
+
+    @Query("""
+    SELECT DISTINCT p
+    FROM ProductMultiple p
+    JOIN p.materials pm
+    WHERE pm.materials.id = :materialId
+""")
+    List<ProductMultiple> prodsOfMultiProductComparedToMaterial(
             @Param("materialId") Long materialId
     );
 
