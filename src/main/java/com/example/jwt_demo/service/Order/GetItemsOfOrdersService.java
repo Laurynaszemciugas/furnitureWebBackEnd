@@ -68,7 +68,6 @@ public class GetItemsOfOrdersService {
 
     public ResponseEntity<List<OrdersFeedData>> getAllNewOrders(OrderFilterHolder orderFilterHolder, CustomUserDetails user) {
 
-        orderFilterHolder.setOrderStatusChoice(OrderStatus.NEW);
         orderFilterHolder = providedDataChecker.defaultValueChecker(orderFilterHolder, OrderFilterHolder.class);
 
         databaseChecks.checkPriority(user,false);

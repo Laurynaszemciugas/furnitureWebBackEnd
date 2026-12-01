@@ -1,7 +1,3 @@
-Make so if all items inside the product which is multi variant are invisible make the product entity visibility - unvisible
+add a materia stock traker to the change of the status of the material also add it to the added material subtracted material from orders and probably inside the order creator ->
 
-fix the issue where on the product maker on multi and normal one the grid that calculates total is not calculating unless you add or subtract item
-
-fix the issue where going multiple times at the same time in the like add new product page just copy paste copy past dublicates stuff just add remove i assume
-
-charts of stats of items
+add a feature where if all items inside the multi product are unvisible make the product and unvisible and vers versa -> DONE

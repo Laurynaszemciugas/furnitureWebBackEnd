@@ -4,6 +4,7 @@ import com.example.jwt_demo.Entity.*;
 import com.example.jwt_demo.Enums.ImageLogic;
 import com.example.jwt_demo.Enums.NotificationTypes;
 import com.example.jwt_demo.Enums.Type;
+import com.example.jwt_demo.Enums.Visibility;
 import com.example.jwt_demo.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -291,6 +292,38 @@ public class Logic {
 
         }
 
+
+    }
+
+    public void checkIfMultiVariantProductsNeedsToBeSetInactiveActive(Long id){
+
+        Product product = productRepository.findById(id).orElseThrow();
+
+        if(product.getProductMultiples().isEmpty()){
+            return;
+        }
+
+        if(product.getMultipleItems()){
+            boolean allInactive = true;
+
+            for(var s : product.getProductMultiples()){
+                if(s.getVisibility().equals(Visibility.Visible)){
+                    allInactive = false;
+                }
+            }
+            if(allInactive){
+                product.setVisibility(Visibility.NonVisible);
+            }
+            else if(product.getVisibility().equals(Visibility.NonVisible)){
+                product.setVisibility(Visibility.Visible);
+            }
+
+            productRepository.save(product);
+
+        }
+        else{
+            return;
+        }
 
     }
 

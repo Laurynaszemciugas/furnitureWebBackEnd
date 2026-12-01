@@ -92,10 +92,9 @@ SELECT new com.example.jwt_demo.DTOS.Order.OrdersFeedData(
 FROM Orders o
 JOIN o.employees oe
 LEFT JOIN o.productsData op
-LEFT JOIN o.productsData pd
 WHERE o.user.id = :id
 AND(:active IS NULL OR o.activeInactive = :active)
-AND(:matId IS NULL OR pd.product.id = :matId)
+AND(:matId IS NULL OR op.product.id = :matId)
 AND(:empId IS NULL OR oe.employee.id = :empId)
 AND (:status IS NULL OR o.orderStatus = :status)
 AND (:dateFrom IS NULL OR o.created >= :dateFrom)
@@ -229,7 +228,6 @@ SELECT new com.example.jwt_demo.DTOS.Order.OrdersFeedData(
 FROM Orders o
 JOIN o.employees oe
 LEFT JOIN o.productsData op
-LEFT JOIN o.productsData pd
 WHERE o.user.id = :id and o.orderStatus = 'AWAITING_CONFIRMATION' or o.orderStatus = 'NEW' or o.orderStatus = 'LACK_OF_SUPPLY'
 
 GROUP BY o.id, o.orderStatus, o.created, o.estimatedDueDate, o.totalPrice

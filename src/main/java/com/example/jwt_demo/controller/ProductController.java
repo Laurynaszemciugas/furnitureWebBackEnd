@@ -776,8 +776,18 @@ public class ProductController {
             }
         }
 
+
+
+
         productRepository.save(cleanProduct);
         databaseChecks.calculateProductsStock(user.getId(),false);
+
+
+        // check if product it self needs to be set to Active or disabled
+        if(product.getMultipleItems()){
+            logic.checkIfMultiVariantProductsNeedsToBeSetInactiveActive(cleanProduct.getId());
+        }
+
 
         return ResponseEntity.ok(
                 new ErrorResponse(

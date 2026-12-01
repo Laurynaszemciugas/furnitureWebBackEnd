@@ -127,6 +127,11 @@ public class ScheduledCode {
                 Double newPrice = 0.0;
                 List<PriceResult> items = scraper.scraper(s.getMaterialUrl());
 
+                // if empty just dont touch anything
+                if(items.isEmpty()){
+                    return;
+                }
+
 
                 System.out.println(items);
 
