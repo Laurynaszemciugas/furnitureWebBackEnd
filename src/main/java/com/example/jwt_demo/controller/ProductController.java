@@ -1262,11 +1262,11 @@ public class ProductController {
                 .toList();
     }
 
-    @GetMapping("/getSimilarItems/{category}")
-    public List<ProductsClients> getSimilarItems(@PathVariable Category category) {
+    @GetMapping("/getSimilarItems/{category}/{ignore}")
+    public List<ProductsClients> getSimilarItems(@PathVariable Category category, @PathVariable Long ignore) {
 
 
-        List<Object[]> results = productRepository.findProductsClientsWithCategory(category.toString(), PageRequest.of(0,10));
+        List<Object[]> results = productRepository.findProductsClientsWithCategory(category.toString(),ignore , PageRequest.of(0,10));
 
         System.out.println(results.size());
 

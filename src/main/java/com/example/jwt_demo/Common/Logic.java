@@ -57,7 +57,11 @@ public class Logic {
 
     public void materialMovementTracker(Long userId,Long orderId, Long materialId, Long stockWas, Long stockNew ){
 
-        Orders orders = orderRepository.findById(orderId).orElseThrow();
+        Orders orders = null;
+
+        if(orderId != null) {
+           orders = orderRepository.findById(orderId).orElseThrow();
+        }
         Materials materials = materialRepository.findById(materialId).orElseThrow();
 
 

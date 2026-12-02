@@ -1,10 +1,10 @@
-package com.example.jwt_demo.Common;
+package com.example.jwt_demo.Common.AutomaticChecks;
 
 import com.example.jwt_demo.Common.InternetScraper.PriceResult;
 import com.example.jwt_demo.Common.InternetScraper.Scraper;
+import com.example.jwt_demo.Common.Logic;
 import com.example.jwt_demo.Common.OrderAcceptance.OrderAcceptingModels;
 import com.example.jwt_demo.Entity.*;
-import com.example.jwt_demo.Entity.ProductJoin.ProductMaterials;
 import com.example.jwt_demo.Enums.NotificationTypes;
 import com.example.jwt_demo.Enums.OrderProcessing;
 import com.example.jwt_demo.repository.*;
@@ -12,7 +12,6 @@ import jakarta.transaction.Transactional;
 import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 
 import java.util.Comparator;

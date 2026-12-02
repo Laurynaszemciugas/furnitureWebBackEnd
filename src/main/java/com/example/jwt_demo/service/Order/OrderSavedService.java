@@ -601,13 +601,29 @@ public class OrderSavedService {
 
 
 
+
+        for(var s : order.getProductsData()){
+            System.out.println();
+            System.out.println();
+            System.out.println("===============NEW=====================");
+            System.out.println("===============NEW=====================");
+            System.out.println(s);
+            System.out.println("==========================================================");
+        }
+
+
+
         for (var existingProduct : new ArrayList<>(sameExistingOrder.getProductsData())) {
-
-            System.out.println("===============================================");
-
+            System.out.println();
+            System.out.println();
+            System.out.println("===============SAME EXISTING=====================");
+            System.out.println("===============SAME EXISTING=====================");
             System.out.println(existingProduct);
-            System.out.println("===============================================");
+            System.out.println("==========================================================");
+        }
 
+
+        for (var existingProduct : new ArrayList<>(sameExistingOrder.getProductsData())) {
 
 
             if(existingProduct.getProductMultiple() != null){
@@ -624,24 +640,29 @@ public class OrderSavedService {
 
                 if (!stillExists) {
                     existingProduct.setOrder(null);
+                    System.out.println("removable objectt multi");
+                    System.out.println(existingProduct.getProduct().getProductName());
                     sameExistingOrder.getProductsData().remove(existingProduct);
                 }
 
             }
             else{
 
-
-
+                System.out.println("Non multi");
                 Long existingProductId = existingProduct.getProduct().getId();
-
-                boolean stillExists = order.getProductsData().stream()
-                        .anyMatch(newProduct ->
-                                newProduct.getProduct() != null &&
-                                newProduct.getProduct().getId().equals(existingProductId)
-                        );
-
+                boolean stillExists;
+                try {
+                    stillExists = order.getProductsData().stream()
+                            .anyMatch(newProduct ->
+                                    newProduct.getProduct().getId().equals(existingProductId)
+                            );
+                } catch (NullPointerException e) {
+                    stillExists = false;
+                }
                 if (!stillExists) {
                     existingProduct.setOrder(null);
+                    System.out.println("removable objectt");
+                    System.out.println(existingProduct.getProduct().getProductName());
                     sameExistingOrder.getProductsData().remove(existingProduct);
                 }
 
@@ -650,6 +671,9 @@ public class OrderSavedService {
 
 
         }
+
+        System.out.println("==========================================================");
+
 
 
 
@@ -798,17 +822,17 @@ public class OrderSavedService {
         databaseChecks.calculateMaterialsStock(order.getId());
         databaseChecks.checkModifiedOrders(sameExistingOrder.getId(),nonModified);
         databaseChecks.checkOrderSteps(sameExistingOrder.getId(),nonModified);
-
-
         databaseChecks.calculateProductsStock(null,false);
+        orderRepository.incrementProductsFinished(order.getId());
+
+
+
 
         orderRepository.saveAndFlush(sameExistingOrder);
 
 
         actionMaker.makeAction(String.format("ORD-%d %s",order.getId(), "was modified and saved successfully ") + message,user.getId(),null, ActionTrackerEnum.USER, ActionDesciptionEnum.Order_Updated);
 
-
-        orderRepository.incrementProductsFinished(order.getId());
 
         return ResponseEntity.ok(new ErrorResponse(String.format("ORD-%d %s",order.getId(), "was modified and saved successfully " +  message),Warnings.OK));
     }

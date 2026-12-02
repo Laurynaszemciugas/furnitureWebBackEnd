@@ -60,6 +60,7 @@ public class DatabaseChecks {
     Long itemCount = 0L;
 
 
+    // adds reserve and the order status according to the actual items
     public void addReserveFromCreatedOrder(Long orderId) {
 
         Orders order = orderRepository.findById(orderId).orElseThrow();
@@ -70,9 +71,6 @@ public class DatabaseChecks {
 
 
         for (var productData : new ArrayList<>(order.getProductsData())) {
-
-            // PROBLEM THIS DOESNT SET ORDER FROM NEW TO LACK OF SUPPLY OR AWAITING SO BECAUSE IF THAT ORDER IS STUCK AS NEW AND NEW CANNOT CONTINUE
-            // DO A IS MULTI CHECK HERE
 
             if(productData.getProduct().getMultipleItems()) {
 
@@ -107,10 +105,6 @@ public class DatabaseChecks {
 
                     Materials material = materialRepository.findById(materials.getMaterials().getId()).orElseThrow();
                     Long materialStock = material.getInStock();
-
-
-                    System.out.println("baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
-                    System.out.println(materialStock - (materialNeededForOne * amountOfProductTaken) < 0);
 
                     if (materialStock - (materialNeededForOne * amountOfProductTaken) < 0) {
                         order.setOrderStatus(OrderStatus.LACK_OF_SUPPLY);
@@ -166,7 +160,6 @@ public class DatabaseChecks {
                     Materials material = materialRepository.findById(materials.getMaterials().getId()).orElseThrow();
                     Long materialStock = material.getInStock();
 
-                    System.out.println(materialStock - (materialNeededForOne * amountOfProductTaken) < 0);
 
                     if (materialStock - (materialNeededForOne * amountOfProductTaken) < 0) {
                         order.setOrderStatus(OrderStatus.LACK_OF_SUPPLY);
@@ -474,6 +467,7 @@ public class DatabaseChecks {
     }
 
 
+    // Just changes the materials status thats it can be transferred to the DB
     public void calculateMaterialsStock(Long orderId) {
 
 
@@ -529,6 +523,7 @@ public class DatabaseChecks {
                     if (getStock == 0) {
                         mat.setStock(Stock.No_Stock);
                     }
+
 
                     materialRepository.save(mat);
 
@@ -973,6 +968,11 @@ public class DatabaseChecks {
 
         for(var prod : new ArrayList<>(newOrder.getProductsData())){
 
+            System.out.println("Source");
+            System.out.println(prod.getId());
+            System.out.println(prod.getCreated());
+            System.out.println("Source");
+
 
             if(prod.getProductMultiple() != null){
 
@@ -1030,6 +1030,10 @@ public class DatabaseChecks {
                 else{
                     List<OrderStepsToComplete> steps = new ArrayList<>();
                     for(var step : prod.getProduct().getSteps()){
+
+                        if(orderStepsToCompleteRepository.getOrderStepsToComplete(prod.getId(),step.getUuId()) == null){
+                            continue;
+                        }
 
                         OrderStepsToComplete orderStepsToComplete = orderStepsToCompleteRepository.findById(orderStepsToCompleteRepository.getOrderStepsToComplete(prod.getId(),step.getUuId())).orElseThrow();
 
@@ -1110,6 +1114,15 @@ public class DatabaseChecks {
                     List<OrderStepsToComplete> steps = new ArrayList<>();
                     for(var step : prod.getProduct().getSteps()){
 
+                        System.out.println("test");
+                        System.out.println(productOld.getId());
+                        System.out.println(step.getUuId());
+
+                        if(orderStepsToCompleteRepository.getOrderStepsToComplete(productOld.getId(),step.getUuId()) == null){
+                            continue;
+                        }
+
+
                         OrderStepsToComplete orderStepsToComplete = orderStepsToCompleteRepository.findById(orderStepsToCompleteRepository.getOrderStepsToComplete(prod.getId(),step.getUuId())).orElseThrow();
 
                         orderStepsToComplete.setStepName(step.getStepName());
@@ -1126,7 +1139,9 @@ public class DatabaseChecks {
                     }
 
 
-                    prod.getOrderSteps().addAll(steps);
+                    if(prod.getOrderSteps() != null) {
+                        prod.getOrderSteps().addAll(steps);
+                    }
                     orderRepository.save(newOrder);
                 }
 
@@ -1173,31 +1188,19 @@ public class DatabaseChecks {
 
             if(productNew.getProductMultiple() != null){
 
-
-
                 OrderProducts productOld = oldOrder.getProductsData()
                         .stream()
                         .filter(p -> p.getProductMultiple() != null && p.getProductMultiple().getId().equals(productNew.getProductMultiple().getId()))
                         .findFirst()
                         .orElse(null);
 
-                System.out.println("================");
-                for(var s : newOrder.getProductsData()){
-
-                    if(s.getProductMultiple() != null) {
-                        System.out.println(s.getProductMultiple().getId());
-                    }
-                }
-
-                System.out.println("====================");
-
-
                 if (productOld == null) {
                     System.out.println("found added product multi");
 
+                    // manually set stock product
                     if (productNew.getProductMultiple().isStockCalculatedManually()) {
 
-                        Product manuallySetProduct = productRepository.findById(productNew.getProductMultiple().getId()).orElseThrow();
+                        ProductMultiple manuallySetProduct = multipleProductRepository.findById(productNew.getProductMultiple().getId()).orElseThrow();
 
                         Long productStock = manuallySetProduct.getStockQuantity();
                         Long takenProductCount = productNew.getAmountOfProduct();
@@ -1206,16 +1209,13 @@ public class DatabaseChecks {
 
                         manuallySetProduct.setStockQuantity(stock);
 
-                        productRepository.save(manuallySetProduct);
+                        multipleProductRepository.save(manuallySetProduct);
 
                         continue;
                     }
 
-
+                    // normal product type stock is set according to material stock
                     for (var material : productNew.getProductMultiple().getMaterials()) {
-
-
-
 
                         Materials newlyAddedProductsMaterial = materialRepository.findById(material.getMaterials().getId()).orElseThrow();
                         Long materialStock = newlyAddedProductsMaterial.getInStock();
@@ -1224,21 +1224,7 @@ public class DatabaseChecks {
 
                         Long stock = materialStock - (takenProductCount * amountMaterialNeededForOneProduct);
 
-                        // add material reserve increase it
-
                         Long reserved = newlyAddedProductsMaterial.getReserved();
-
-//                    System.out.println("Reserved " +  reserved);
-//
-//                    System.out.println("material stock was " + materialStock);
-//                    System.out.println("material stock new " + stock);
-//
-//
-//                    System.out.println("Diff " + (materialStock - stock));
-//
-//
-//                    System.out.println("New reserve " + (reserved + (materialStock - stock)));
-
 
                         newlyAddedProductsMaterial.setReserved(reserved + (materialStock - stock));
 
@@ -1305,21 +1291,7 @@ public class DatabaseChecks {
 
                         Long stock = materialStock - (takenProductCount * amountMaterialNeededForOneProduct);
 
-                        // add material reserve increase it
-
                         Long reserved = newlyAddedProductsMaterial.getReserved();
-//
-//                        System.out.println("Reserved " +  reserved);
-//
-//                        System.out.println("material stock was " + materialStock);
-//                        System.out.println("material stock new " + stock);
-//
-//
-//                        System.out.println("Diff " + (materialStock - stock));
-//
-//
-//                        System.out.println("New reserve " + (reserved + (materialStock - stock)));
-
 
                         newlyAddedProductsMaterial.setReserved(reserved + (materialStock - stock));
 
@@ -1348,12 +1320,7 @@ public class DatabaseChecks {
 
 
 
-
-
-
-
-
-            // check if material was removed
+            // check if product was removed
             for(var productOld : oldOrder.getProductsData()) {
 
                 if(productOld.getProductMultiple() != null){
@@ -1367,7 +1334,7 @@ public class DatabaseChecks {
 
                     if (productNew == null) {
 
-                        System.out.println("found removed material");
+                        System.out.println("found multi removed product");
 
                         if (productOld.getProductMultiple().isStockCalculatedManually()) {
 
@@ -1431,7 +1398,7 @@ public class DatabaseChecks {
 
                     if (productNew == null) {
 
-                        System.out.println("found removed material");
+                        System.out.println("found removed product");
 
                         if (productOld.getProduct().isStockCalculatedManually()) {
 
@@ -1859,11 +1826,14 @@ public class DatabaseChecks {
                     Long howMuchProductToReturn = amountOfProduct * amountOfMaterialNeeded;
 
                     Materials material = materialRepository.findById(materials.getMaterials().getId()).orElseThrow();
+                    Long stock = material.getInStock();
 
                     material.setReserved(material.getReserved() - howMuchProductToReturn * operator);
 
                     if(modifyStock) {
                         material.setInStock(material.getInStock() + howMuchProductToReturn * operator);
+
+                        logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
                     }
                     materialRepository.save(material);
                 }
@@ -1898,11 +1868,14 @@ public class DatabaseChecks {
                     Long howMuchProductToReturn = amountOfProduct * amountOfMaterialNeeded;
 
                     Materials material = materialRepository.findById(materials.getMaterials().getId()).orElseThrow();
+                    Long stock = material.getInStock();
 
                     material.setReserved(material.getReserved() - howMuchProductToReturn * operator);
 
                     if(modifyStock) {
                         material.setInStock(material.getInStock() + howMuchProductToReturn * operator);
+
+                        logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
                     }
                     materialRepository.save(material);
                 }

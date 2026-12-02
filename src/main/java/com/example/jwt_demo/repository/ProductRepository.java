@@ -634,7 +634,7 @@ GROUP BY
         LEFT JOIN bpfurniture.product_image_data pid
             ON pid.product_id = p.id
                         
-        WHERE p.category = :category
+        WHERE p.category = :category and not p.id = :ignore
 
         GROUP BY
             p.id,
@@ -644,7 +644,7 @@ GROUP BY
             p.price,
             p.discount
         """, nativeQuery = true)
-    List<Object[]> findProductsClientsWithCategory(String category, Pageable pageable);
+    List<Object[]> findProductsClientsWithCategory(String category,Long ignore, Pageable pageable);
 
     @Query("""
        

@@ -21,6 +21,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
+@ToString
 public class ProductMultiple {
 
 
@@ -78,6 +79,7 @@ public class ProductMultiple {
     @ManyToOne
     @JoinColumn(name = "product_id")
     @JsonBackReference("multipleProductTypes")
+    @ToString.Exclude
     private Product product;
 
     @CreationTimestamp
