@@ -66,7 +66,7 @@ public interface MaterialRepository extends JpaRepository<Materials,Long> {
     @Query(""" 
     SELECT  m
             FROM Materials m 
-            WHERE m.enabled = 'ACTIVE'  """)
+            WHERE m.enabled = 'ACTIVE' AND m.materialUrl IS NOT NULL  """)
     List<Materials> getAllUsableMaterials();
 
     @Query("""

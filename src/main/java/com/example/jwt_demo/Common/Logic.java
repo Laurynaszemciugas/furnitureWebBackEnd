@@ -68,11 +68,16 @@ public class Logic {
         StockMovement stockMovement = new StockMovement();
         stockMovement.setMaterials(materials);
         stockMovement.setOrders(orders);
+        stockMovement.setUser(userRepository.findById(userId).orElseThrow());
 
 
         Long diffrence = Math.abs(stockWas - stockNew);
 
-
+        System.out.println("DIFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+        System.out.println(diffrence);
+        if(diffrence == 0){
+            return;
+        }
 
         if(stockNew > stockWas){
 

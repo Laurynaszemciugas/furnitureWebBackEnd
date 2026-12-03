@@ -122,6 +122,7 @@ public class DatabaseChecks {
 
                     materialRepository.save(material);
 
+                    logic.materialMovementTracker(order.getUser().getId(),orderId, material.getId(),materialStock,material.getInStock());
 
                 }
             }
@@ -177,6 +178,7 @@ public class DatabaseChecks {
 
                     materialRepository.save(material);
 
+                    logic.materialMovementTracker(order.getUser().getId(),orderId, material.getId(),materialStock,material.getInStock());
 
                 }
             }
@@ -1833,9 +1835,11 @@ public class DatabaseChecks {
                     if(modifyStock) {
                         material.setInStock(material.getInStock() + howMuchProductToReturn * operator);
 
-                        logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
+                      //  logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
                     }
-                    materialRepository.save(material);
+                    System.out.println("Reserve");
+                    System.out.println(material.getReserved());
+                    //materialRepository.save(material);
                 }
 
             }
@@ -1875,9 +1879,11 @@ public class DatabaseChecks {
                     if(modifyStock) {
                         material.setInStock(material.getInStock() + howMuchProductToReturn * operator);
 
-                        logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
+                       // logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
                     }
-                    materialRepository.save(material);
+                    //materialRepository.save(material);
+                    System.out.println("Reserveeeeeeeeeeeeeeee");
+                    System.out.println(material.getReserved());
                 }
 
             }

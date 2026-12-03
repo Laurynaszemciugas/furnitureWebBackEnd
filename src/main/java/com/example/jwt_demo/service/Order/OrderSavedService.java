@@ -567,22 +567,43 @@ public class OrderSavedService {
         String message = "";
 
         if(newStatus != oldStatus) {
-            // retake the reserve and stock
-            if (newStatus.equals(OrderStatus.Pending) || newStatus.equals(OrderStatus.In_Progress) && oldStatus.equals(OrderStatus.CANCELLED)) {
-                databaseChecks.addRemoveChangeReserveStock(order.getId(),true,true);
-                message = "Stock was deducted from materials and reserve added";
+            boolean canContinue = true;
+            if(newStatus.equals(OrderStatus.Pending) && oldStatus.equals(OrderStatus.In_Progress)){
+                canContinue = false;
             }
-            // remove the reserve
-            if (oldStatus.equals(OrderStatus.Pending) || oldStatus.equals(OrderStatus.In_Progress) && newStatus.equals(OrderStatus.Finished)) {
+            else if(newStatus.equals(OrderStatus.In_Progress) && oldStatus.equals(OrderStatus.Pending)){
+                canContinue = false;
+            }
 
-                databaseChecks.addRemoveChangeReserveStock(order.getId(),false,false);
-                message = "Reserve for [" + order.getId() + "] was removed";
-            }
-            // remove the reserve and return the material stock back
-            if (oldStatus.equals(OrderStatus.Pending) || oldStatus.equals(OrderStatus.In_Progress) && newStatus.equals(OrderStatus.CANCELLED)) {
-                databaseChecks.addRemoveChangeReserveStock(order.getId(),true,false);
-                message = "Stock was returned and the reserve was removed";
-            }
+                boolean used = false;
+
+                if(canContinue) {
+                    // retake the reserve and stock
+                    if ((newStatus.equals(OrderStatus.Pending) || newStatus.equals(OrderStatus.In_Progress)) && oldStatus.equals(OrderStatus.CANCELLED)) {
+                        databaseChecks.addRemoveChangeReserveStock(order.getId(), true, true);
+                        message = "Stock was deducted from materials and reserve added";
+                        System.out.println("1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111");
+                        used = true;
+                    }
+                    // remove the reserve
+                    if(!used) {
+                        if ((oldStatus.equals(OrderStatus.Pending) || oldStatus.equals(OrderStatus.In_Progress)) && newStatus.equals(OrderStatus.Finished)) {
+
+                            databaseChecks.addRemoveChangeReserveStock(order.getId(), false, false);
+                            message = "Reserve for [" + order.getId() + "] was removed";
+                            System.out.println("22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222");
+                            used = true;
+                        }
+                    }
+                    // remove the reserve and return the material stock back
+                    if(!used) {
+                        if ((oldStatus.equals(OrderStatus.Pending) || oldStatus.equals(OrderStatus.In_Progress)) && newStatus.equals(OrderStatus.CANCELLED)) {
+                            databaseChecks.addRemoveChangeReserveStock(order.getId(), true, false);
+                            message = "Stock was returned and the reserve was removed";
+                            System.out.println("3333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333");
+                        }
+                    }
+                }
         }
 
 

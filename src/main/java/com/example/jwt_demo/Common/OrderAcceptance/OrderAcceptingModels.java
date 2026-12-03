@@ -333,7 +333,6 @@ public class OrderAcceptingModels {
 
             for (var productData : acceptedOrder.getOrders().getProductsData()) {
 
-
                 if(productData.getProductMultiple() != null){
 
                     ProductMultiple product = multipleProductRepository.findById(productData.getProductMultiple().getId()).orElseThrow();
@@ -378,7 +377,7 @@ public class OrderAcceptingModels {
                                 canOrderBeAccepted = false;
 
                             }
-
+                            logic.materialMovementTracker(productData.getOrder().getUser().getId(),productData.getOrder().getId(), material.getId(),materialStock,newStock);
                         }
                     }
 
@@ -427,6 +426,8 @@ public class OrderAcceptingModels {
                                 canOrderBeAccepted = false;
 
                             }
+
+                            logic.materialMovementTracker(productData.getOrder().getUser().getId(),productData.getOrder().getId(), material.getId(),materialStock,newStock);
 
                         }
                     }

@@ -2,6 +2,7 @@ package com.example.jwt_demo.controller.QuickActions;
 
 import com.example.jwt_demo.Common.DatabaseChecks;
 import com.example.jwt_demo.Common.ErrorResponse;
+import com.example.jwt_demo.Common.Logic;
 import com.example.jwt_demo.Entity.Materials;
 import com.example.jwt_demo.Enums.Warnings;
 import com.example.jwt_demo.FilterDTO.Order.OrderFilterHolder;
@@ -29,12 +30,17 @@ public class MaterialQuickActions {
     @Autowired
     Common common;
 
+    @Autowired
+    Logic logic;
+
     @GetMapping("/updateMaterialStock/{materialId}/{NewStock}")
     public ResponseEntity<ErrorResponse> updateMaterialStock(@PathVariable Long materialId,@PathVariable Long NewStock) {
 
         CustomUserDetails user = common.getUserData();
 
         Materials materials = materialRepository.findById(materialId).orElseThrow();
+
+        Long oldMaterialStock = materials.getInStock();
 
         if(materials.getUser().getId() != user.getId()){
             throw new ValidationException("Something went wrong",Warnings.ERROR);
@@ -53,7 +59,7 @@ public class MaterialQuickActions {
 
         materialRepository.save(materials);
         databaseChecks.calculateProductsStock(null,false);
-
+        logic.materialMovementTracker(user.getId(),null,materialId,oldMaterialStock,materials.getInStock());
         materialRepository.recalculteStockJustAccordingToLowThreAndStock(user.getId());
 
 

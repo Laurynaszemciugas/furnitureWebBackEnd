@@ -109,7 +109,7 @@ public class ScheduledCode {
     // material cost traker and checker
     // ===============================================================
     @SneakyThrows
-    @Scheduled(cron = "0 */10 * * * *")
+    @Scheduled(cron = "0 */60 * * * *")
     @Transactional
     public void materialCostTrakerAndChanger(){
 
@@ -135,9 +135,9 @@ public class ScheduledCode {
                 System.out.println(items);
 
 
-                if(s.getVendorReference() != null) {
+                if(s.getVendorReference() != null && !s.getVendorReference().isEmpty()) {
 
-                    System.out.println("Multiple items exists");
+                    System.out.println("111111111111111111111111111111111111111111111111111111111111111");
 
                     for (var check : items) {
                         if (check.getMultipleVendors().isEmpty()) {
@@ -163,7 +163,7 @@ public class ScheduledCode {
                 }
                 else {
 
-                    System.out.println("No multiple items");
+                    System.out.println("22222222222222222222222222222222222222222222222222222222222222222222");
 
 
                     // sort so the cheapest is at the top
@@ -188,6 +188,8 @@ public class ScheduledCode {
                     System.out.println(dbPrice);
                     System.out.println(newPrice);
                     System.out.println("PRICE THE SAME ");
+                    System.out.println(items.get(0).getPrice());
+
                     continue;
                 }
                 else{

@@ -330,7 +330,7 @@ public class MaterialController {
 
 
     @PostMapping("/editExistingMaterial")
-    public ResponseEntity<ErrorResponse> ediMaterial(@RequestBody Materials mat){
+    public ResponseEntity<ErrorResponse> editMaterial(@RequestBody Materials mat){
 
         CustomUserDetails user = common.getUserData();
         // checks if there is any null or is empty values
@@ -338,7 +338,6 @@ public class MaterialController {
 
         Materials existingMat = materialRepository.findById(mat.getId()).orElseThrow();
         Long amountWas = existingMat.getInStock();
-        Long stockWas = existingMat.getInStock();
 
 
         existingMat.setUnitPrice(mat.getUnitPrice());
@@ -447,28 +446,7 @@ public class MaterialController {
 
         materialRepository.save(existingMat);
 
-        Materials newBalance = materialRepository.findById(mat.getId()).orElseThrow();
-
-        StockMovement stockMovement = new StockMovement();
-        stockMovement.setMaterials(existingMat);
-
-        Type type;
-
-        if(amountCurrent-amountWas < 0){
-            type = Type.OUT;
-        }
-        else{
-            type = Type.IN;
-        }
-
-        stockMovement.setType(type);
-        stockMovement.setAmountTakeAdd(Math.abs(amountCurrent-amountWas));
-        stockMovement.setUser(userRepository.findById(user.getId()).orElseThrow());
-
-        stockMovement.setBalance(newBalance.getInStock());
-
-        stockMovementRepository.save(stockMovement);
-
+        logic.materialMovementTracker(user.getId(), null, mat.getId(), amountWas,amountCurrent);
 
         databaseChecks.calculateProductsStock(null,false);
 
