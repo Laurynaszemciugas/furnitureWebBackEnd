@@ -1,12 +1,8 @@
 package com.example.jwt_demo.repository;
 
-import com.example.jwt_demo.DTOS.Client.CategoryDisplay;
 import com.example.jwt_demo.DTOS.Client.ClientCategorys;
-import com.example.jwt_demo.DTOS.Client.ClientProductsFilter;
 import com.example.jwt_demo.DTOS.Common.GraphDataLongValue;
 import com.example.jwt_demo.DTOS.Common.MiniStatHolder;
-import com.example.jwt_demo.DTOS.Common.ReportMiniStatHolder;
-import com.example.jwt_demo.DTOS.Material.MaterialBriefDto;
 import com.example.jwt_demo.DTOS.Order.OrderAddProducts;
 import com.example.jwt_demo.DTOS.Product.ProductLowStockList;
 import com.example.jwt_demo.DTOS.Product.ProductPerformanceReport;
@@ -17,7 +13,6 @@ import com.example.jwt_demo.Enums.Category;
 import com.example.jwt_demo.Enums.Stock;
 import com.example.jwt_demo.Enums.Visibility;
 import com.example.jwt_demo.DTOS.Product.ProductFeedModel;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -902,7 +897,8 @@ WHERE
             @Param("materials") List<String> materials,
             @Param("color") String color,
             @Param("stock") String stock,
-            @Param("hasDiscount") Boolean hasDiscount
+            @Param("hasDiscount") Boolean hasDiscount,
+            Pageable pageable
     );
 
 

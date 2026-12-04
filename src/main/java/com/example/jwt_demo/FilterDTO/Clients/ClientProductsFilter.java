@@ -1,4 +1,4 @@
-package com.example.jwt_demo.DTOS.Client;
+package com.example.jwt_demo.FilterDTO.Clients;
 
 import com.example.jwt_demo.Enums.Category;
 import com.example.jwt_demo.Enums.Stock;
@@ -22,5 +22,7 @@ public class ClientProductsFilter {
     private String color = "All"; // searches according to color in the product
     private String stocks = Stock.ALL.toString();
     private Boolean discount = null;
+    private int page = 0;
+    private int pageCount = 20;
 
 }
