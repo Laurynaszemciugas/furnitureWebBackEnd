@@ -1322,6 +1322,10 @@ public class ProductController {
         colorsNormal.addAll(productRepository.findColorNormalProducts());
         colorsNormal.addAll(productRepository.findColorMultiProducts());
 
+        colorsNormal = colorsNormal.stream()
+                .distinct()
+                .toList();
+
 
 
         return colorsNormal;
