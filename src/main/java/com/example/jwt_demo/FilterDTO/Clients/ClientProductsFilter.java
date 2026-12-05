@@ -15,7 +15,7 @@ import java.util.List;
 public class ClientProductsFilter {
 
     private String prompt = "All";  // Searches names descriptions and the extra detail like width height depth
-    private List<String> categories = Collections.singletonList(Category.ALL.name());
+    private List<String> categories = Collections.singletonList(Category.All.name());
     private Double priceFrom = 100.0;
     private Double priceTo = 100000.0;
     private List<String> materials = Collections.singletonList("All");

@@ -1298,7 +1298,7 @@ public class ProductController {
         // add a last object called All
         Long total = clientCategorys.stream().mapToLong(e-> e.getCount()).sum();
 
-        clientCategorys.add(new ClientCategorys(Category.ALL, total));
+        clientCategorys.add(new ClientCategorys(Category.All, total));
 
         return clientCategorys;
     }
@@ -1338,14 +1338,11 @@ public class ProductController {
     public List<ProductsClients> getProductsAccordingToFilter(@RequestBody ClientProductsFilter filter) {
 
 
-
+        System.out.println(filter.getCategories());
         filter = providedDataChecker.defaultValueChecker(filter, ClientProductsFilter.class);
 
 
-
-
-
-
+        System.out.println(filter.getCategories());
 
 
 

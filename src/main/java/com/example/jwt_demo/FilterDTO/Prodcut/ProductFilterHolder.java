@@ -18,7 +18,7 @@ public class ProductFilterHolder {
 
     private String prompt = "ALL";
     private Stock stockChoice = Stock.ALL;
-    private Category category = Category.ALL;
+    private Category category = Category.All;
     private Visibility visibility = Visibility.ALL;
     private LocalDate createdFrom = LocalDate.of(1000,12,12);
     private LocalDate createdTo = LocalDate.of(1000,12,12);

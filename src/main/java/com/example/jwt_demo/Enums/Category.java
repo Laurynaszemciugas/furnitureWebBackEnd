@@ -27,7 +27,7 @@ public enum Category {
     Tools("Tools"),
     Cameras("Cameras"),
     SmartHome("Smart Home"),
-    ALL("All");
+    All("All");
 
     private String displayName;
 
