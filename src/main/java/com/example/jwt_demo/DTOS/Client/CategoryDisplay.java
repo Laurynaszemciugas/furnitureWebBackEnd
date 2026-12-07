@@ -14,6 +14,7 @@ public class CategoryDisplay {
 
 
     private Category category;
+    private Long amount;
     private String imageUrl;
 
 

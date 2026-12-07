@@ -22,6 +22,7 @@ public class ClientProductsFilter {
     private String color = "All"; // searches according to color in the product
     private String stocks = Stock.ALL.toString();
     private Boolean discount = null;
+    private String stars = "All";
     private int page = 0;
     private int pageCount = 20;
 

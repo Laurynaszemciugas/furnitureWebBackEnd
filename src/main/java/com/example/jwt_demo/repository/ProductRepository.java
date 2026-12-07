@@ -165,7 +165,7 @@ AND (
 
     @Query("""
 
-    SELECT CASE  WHEN COUNT(p.id) = 0 THEN 1 ELSE CEIL(COUNT(p.id) / 20.0) END
+    SELECT CASE  WHEN COUNT(p.id) = 0 THEN 1 ELSE CEIL(COUNT(p.id) / :pageCount) END
     FROM Product p
     
     
@@ -205,7 +205,8 @@ AND (
                          @Param("price") Double price,
                          @Param("discount") Long discount,
                          @Param("materialId") Long materialId,
-                         @Param("userId") Long userId);
+                         @Param("userId") Long userId,
+                         @Param("pageCount") int pageCount);
 
 
 
@@ -477,12 +478,22 @@ GROUP BY
     // ====================================================================
 
     @Query(value = """
-    SELECT p.category, MIN(pid.image_url)
-    FROM bpfurniture.products p
-    LEFT JOIN bpfurniture.product_image_data pid
-        ON pid.product_id = p.id
-        AND pid.image_logic = 'Main'
-    GROUP BY p.category
+            SELECT
+                         p.category,
+                           COUNT(DISTINCT p.id) AS product_count,
+                           (
+                               SELECT pid.image_url
+                               FROM bpfurniture.products p2
+                               JOIN bpfurniture.product_image_data pid
+                                   ON pid.product_id = p2.id
+                               WHERE p2.category = p.category
+                                 AND pid.image_logic = 'Main'
+                               ORDER BY RAND()
+                               LIMIT 1
+                           ) AS image_url
+                       FROM bpfurniture.products p
+                       GROUP BY p.category
+                       ORDER BY product_count DESC;
     """, nativeQuery = true)
     List<Object[]> getCategoryList(Pageable pageable);
 
@@ -813,6 +824,16 @@ WHERE
         :#{#categories == null || #categories.isEmpty()} = true
         OR p.category IN (:categories)
     )
+    
+    /* STARS FILTER */
+    AND (
+        :stars IS NULL
+        OR (
+            SELECT AVG(pc.review)
+            FROM product_comments pc
+            WHERE pc.product_id = p.id
+        ) >= :stars
+    )
 
     /* NORMAL PRODUCT FILTERS */
     AND (
@@ -898,6 +919,223 @@ WHERE
             @Param("color") String color,
             @Param("stock") String stock,
             @Param("hasDiscount") Boolean hasDiscount,
+            @Param("stars") Long stars,
+            Pageable pageable
+    );
+
+
+    @Query(value = """
+SELECT
+    p.id,
+    p.product_name,
+    p.category,
+    p.multiple_items,
+    
+    
+        (
+        SELECT GROUP_CONCAT(pm.id ORDER BY pm.id)
+        FROM product_multiple pm
+        WHERE pm.status = 'Enabled'
+    ) AS multiVariantIds,
+    
+
+    (
+        SELECT pid.image_url
+        FROM product_image_data pid
+        WHERE pid.product_id = p.id
+          AND pid.image_logic = 'Main'
+        LIMIT 1
+    ) AS nonMultiVariantImage,
+
+    (
+        SELECT GROUP_CONCAT(pid.image_url ORDER BY pm.id)
+        FROM product_multiple pm
+        JOIN product_image_data pid
+            ON pid.product_multiple_id = pm.id
+           AND pid.image_logic = 'Main'
+        WHERE pm.product_id = p.id
+          AND pm.status = 'Enabled'
+    ) AS multiVariantImages,
+
+    (
+        SELECT GROUP_CONCAT(pm.price ORDER BY pm.id)
+        FROM product_multiple pm
+        WHERE pm.product_id = p.id
+          AND pm.status = 'Enabled'
+    ) AS multiVariantPrices,
+
+    (
+        SELECT GROUP_CONCAT(pm.discount ORDER BY pm.id)
+        FROM product_multiple pm
+        WHERE pm.product_id = p.id
+          AND pm.status = 'Enabled'
+    ) AS multiVariantDiscounts,
+
+    (
+        SELECT GROUP_CONCAT(pm.color ORDER BY pm.id)
+        FROM product_multiple pm
+        WHERE pm.product_id = p.id
+          AND pm.status = 'Enabled'
+    ) AS multiVariantColors,
+
+    p.price,
+    p.discount,
+    p.color
+
+FROM products p
+
+WHERE
+
+    /* STATUS FILTER - Ensure parent product is Enabled */
+    p.status = 'Enabled'
+
+    /* PROMPT (Includes Name, Description, SKU, Category, Materials, Extra Details, and Enabled Variant SKUs/Names) */
+    AND (
+        :prompt IS NULL
+        OR :prompt = ''
+        OR LOWER(p.product_name) LIKE LOWER(CONCAT('%', :prompt, '%'))
+        OR LOWER(p.description) LIKE LOWER(CONCAT('%', :prompt, '%'))
+        OR LOWER(p.sku) LIKE LOWER(CONCAT('%', :prompt, '%'))
+        OR LOWER(p.category) LIKE LOWER(CONCAT('%', :prompt, '%'))
+
+        OR EXISTS (
+            SELECT 1
+            FROM product_materials pmat
+            JOIN materials m ON m.id = pmat.material_id
+            WHERE pmat.product_id = p.id
+              AND pmat.product_multiple_id IS NULL
+              AND (
+                  LOWER(m.material_name) LIKE LOWER(CONCAT('%', :prompt, '%'))
+                  OR LOWER(m.description) LIKE LOWER(CONCAT('%', :prompt, '%'))
+              )
+        )
+
+        OR EXISTS (
+            SELECT 1
+            FROM extra_details ed
+            WHERE ed.product_id = p.id
+              AND (
+                  LOWER(ed.spec_name) LIKE LOWER(CONCAT('%', :prompt, '%'))
+                  OR LOWER(ed.spec_description) LIKE LOWER(CONCAT('%', :prompt, '%'))
+              )
+        )
+
+        OR EXISTS (
+            SELECT 1
+            FROM product_multiple pm
+            WHERE pm.product_id = p.id
+              AND pm.status = 'Enabled'
+              AND (
+                  LOWER(pm.product_name) LIKE LOWER(CONCAT('%', :prompt, '%'))
+                  OR LOWER(pm.description) LIKE LOWER(CONCAT('%', :prompt, '%'))
+                  OR LOWER(pm.sku) LIKE LOWER(CONCAT('%', :prompt, '%'))
+              )
+        )
+    )
+
+    /* CATEGORY */
+    AND (
+        :#{#categories == null || #categories.isEmpty()} = true
+        OR p.category IN (:categories)
+    )
+    
+    /* STARS FILTER */
+    AND (
+        :stars IS NULL
+        OR (
+            SELECT AVG(pc.review)
+            FROM product_comments pc
+            WHERE pc.product_id = p.id
+        ) >= :stars
+    )
+
+    /* NORMAL PRODUCT FILTERS */
+    AND (
+        p.multiple_items = 1
+        OR (
+            (:priceFrom IS NULL OR p.price >= :priceFrom)
+            AND (:priceTo IS NULL OR p.price <= :priceTo)
+            AND (
+                :color IS NULL
+                OR LOWER(p.color) LIKE LOWER(CONCAT('%', :color, '%'))
+            )
+            AND (
+                :stock IS NULL
+                OR p.stock = :stock
+            )
+            AND (
+                :hasDiscount IS NULL
+                OR (:hasDiscount = true AND p.discount > 0)
+                OR (:hasDiscount = false AND (p.discount IS NULL OR p.discount = 0))
+            )
+            AND (
+                :#{#materials == null || #materials.isEmpty()} = true
+                OR EXISTS (
+                    SELECT 1
+                    FROM product_materials pmat
+                    JOIN materials m ON m.id = pmat.material_id
+                    WHERE pmat.product_id = p.id
+                      AND pmat.product_multiple_id IS NULL
+                      AND m.material_name IN (:materials)
+                )
+            )
+        )
+    )
+
+    /* VARIANT PRODUCT FILTERS */
+    AND (
+        p.multiple_items = 0
+        OR EXISTS (
+            SELECT 1
+            FROM product_multiple pm
+            WHERE pm.product_id = p.id
+              AND pm.status = 'Enabled'
+
+              AND (:priceFrom IS NULL OR pm.price >= :priceFrom)
+              AND (:priceTo IS NULL OR pm.price <= :priceTo)
+
+              AND (
+                  :color IS NULL
+                  OR LOWER(pm.color) LIKE LOWER(CONCAT('%', :color, '%'))
+              )
+
+              AND (
+                  :stock IS NULL
+                  OR pm.stock = :stock
+              )
+
+              AND (
+                  :hasDiscount IS NULL
+                  OR (:hasDiscount = true AND pm.discount > 0)
+                  OR (:hasDiscount = false AND (pm.discount IS NULL OR pm.discount = 0))
+              )
+
+              AND (
+                  :#{#materials == null || #materials.isEmpty()} = true
+                  OR EXISTS (
+                      SELECT 1
+                      FROM product_materials pmat
+                      JOIN materials m ON m.id = pmat.material_id
+                      WHERE pmat.product_multiple_id = pm.id
+                        AND m.material_name IN (:materials)
+                  )
+              )
+        )
+    )
+        ORDER BY RAND()
+
+
+""", nativeQuery = true)
+    List<Object[]> queryProductsClientsWithFiltersRandom(
+            @Param("prompt") String prompt,
+            @Param("categories") List<String> categories,
+            @Param("priceFrom") Double priceFrom,
+            @Param("priceTo") Double priceTo,
+            @Param("materials") List<String> materials,
+            @Param("color") String color,
+            @Param("stock") String stock,
+            @Param("hasDiscount") Boolean hasDiscount,
+            @Param("stars") Long stars,
             Pageable pageable
     );
 

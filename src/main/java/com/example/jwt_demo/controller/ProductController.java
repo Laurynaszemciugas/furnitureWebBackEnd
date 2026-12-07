@@ -871,7 +871,8 @@ public class ProductController {
                 productFilterHolder.getPrice(),
                 productFilterHolder.getDiscount(),
                 productFilterHolder.getMaterialId(),
-                user.getId()
+                user.getId(),
+                productFilterHolder.getPageCount()
         );
     }
 
@@ -1216,7 +1217,8 @@ public class ProductController {
                 .stream()
                 .map(row -> new CategoryDisplay(
                         Category.valueOf((String) row[0]),
-                        (String) row[1]
+                        (long) row[1],
+                        (String) row[2]
                 ))
                 .toList();
 
@@ -1342,7 +1344,6 @@ public class ProductController {
         filter = providedDataChecker.defaultValueChecker(filter, ClientProductsFilter.class);
 
 
-        System.out.println(filter.getCategories());
 
 
 
@@ -1355,6 +1356,7 @@ public class ProductController {
                 filter.getColor(),
                 filter.getStocks(),
                 filter.getDiscount(),
+                filter.getStars() == null ? null : Long.valueOf(filter.getStars()),
                 PageRequest.of(filter.getPage(), filter.getPageCount())
         );
 
@@ -1382,6 +1384,57 @@ public class ProductController {
                 ))
                 .toList();
     }
+
+
+    @PostMapping("/getProductsAccordingToFilterRandom")
+    public List<ProductsClients> getProductsAccordingToFilterRandom(@RequestBody ClientProductsFilter filter) {
+
+
+        System.out.println(filter.getCategories());
+        filter = providedDataChecker.defaultValueChecker(filter, ClientProductsFilter.class);
+
+
+
+
+
+        List<Object[]> results = productRepository.queryProductsClientsWithFiltersRandom(
+                filter.getPrompt(),
+                filter.getCategories(),
+                filter.getPriceFrom(),
+                filter.getPriceTo(),
+                filter.getMaterials(),
+                filter.getColor(),
+                filter.getStocks(),
+                filter.getDiscount(),
+                filter.getStars() == null ? null : Long.valueOf(filter.getStars()),
+                PageRequest.of(filter.getPage(), filter.getPageCount())
+        );
+
+        return results.stream()
+                .map(row -> new ProductsClients(
+                        ((Number) row[0]).longValue(),
+                        (String) row[1],
+                        row[2] != null
+                                ? Category.valueOf(row[2].toString())
+                                : null,
+                        Boolean.TRUE.equals(row[3]),
+                        row[4],
+                        (String) row[5],
+                        row[6],
+                        row[7],
+                        row[8],
+                        row[9],
+                        row[10] != null
+                                ? ((Number) row[10]).doubleValue()
+                                : null,
+                        row[11] != null
+                                ? ((Number) row[11]).longValue()
+                                : null,
+                        (String) row[12]
+                ))
+                .toList();
+    }
+
 
 
     @PostMapping("/addNewReview")
