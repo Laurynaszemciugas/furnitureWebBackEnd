@@ -630,7 +630,34 @@ GROUP BY
             CASE
                 WHEN p.multiple_items = FALSE THEN p.color
                 ELSE NULL
-            END AS normalProductDiscount
+            END AS normalProductDiscount,
+                        
+                        
+                          (
+                            SELECT avg(pc.review)
+                            FROM product_comments pc
+                            WHERE pc.product_id = p.id
+                        ) AS amountOfReviews,
+            
+                        (
+                            SELECT COUNT(pc.review)
+                            FROM product_comments pc
+                            WHERE pc.product_id = p.id
+                        ) AS amountOfReviews,
+                        
+        CASE
+            WHEN p.multiple_items = FALSE THEN
+                p.created >= NOW() - INTERVAL 10 DAY
+            ELSE
+                EXISTS (
+                    SELECT 1
+                    FROM bpfurniture.product_multiple pm2
+                    WHERE pm2.product_id = p.id
+                      AND pm2.status = 'Enabled'
+                      AND pm2.created >= NOW() - INTERVAL 10 DAY
+                )
+        END AS isNew
+            
 
         FROM bpfurniture.products p
 
@@ -649,6 +676,9 @@ GROUP BY
             p.multiple_items,
             p.price,
             p.discount
+                        
+            ORDER BY RAND()
+                        
         """, nativeQuery = true)
     List<Object[]> findProductsClientsWithCategory(String category,Long ignore, Pageable pageable);
 
@@ -766,7 +796,32 @@ SELECT
 
     p.price,
     p.discount,
-    p.color
+    p.color,
+
+
+                            (
+                                SELECT avg(pc.review)
+                                FROM product_comments pc
+                                WHERE pc.product_id = p.id
+                            ),
+(
+    SELECT COUNT(pc.review)
+    FROM product_comments pc
+    WHERE pc.product_id = p.id
+) AS amountOfReviews,
+
+        CASE
+            WHEN p.multiple_items = FALSE THEN
+                p.created >= NOW() - INTERVAL 10 DAY
+            ELSE
+                EXISTS (
+                    SELECT 1
+                    FROM bpfurniture.product_multiple pm2
+                    WHERE pm2.product_id = p.id
+                      AND pm2.status = 'Enabled'
+                      AND pm2.created >= NOW() - INTERVAL 10 DAY
+                )
+        END AS isNew
 
 FROM products p
 
@@ -980,7 +1035,32 @@ SELECT
 
     p.price,
     p.discount,
-    p.color
+    p.color,
+    
+    (
+    SELECT avg(pc.review)
+    FROM product_comments pc
+    WHERE pc.product_id = p.id
+) AS amountOfReviews,
+
+(
+    SELECT COUNT(pc.review)
+    FROM product_comments pc
+    WHERE pc.product_id = p.id
+) AS amountOfReviews,
+
+        CASE
+            WHEN p.multiple_items = FALSE THEN
+                p.created >= NOW() - INTERVAL 10 DAY
+            ELSE
+                EXISTS (
+                    SELECT 1
+                    FROM bpfurniture.product_multiple pm2
+                    WHERE pm2.product_id = p.id
+                      AND pm2.status = 'Enabled'
+                      AND pm2.created >= NOW() - INTERVAL 10 DAY
+                )
+        END AS isNew
 
 FROM products p
 

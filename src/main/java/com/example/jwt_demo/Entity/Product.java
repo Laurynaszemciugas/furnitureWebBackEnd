@@ -1,6 +1,7 @@
 package com.example.jwt_demo.Entity;
 
 
+import com.example.jwt_demo.Entity.ProductJoin.MeasurementOfProducts;
 import com.example.jwt_demo.Entity.ProductJoin.ProductFinishSteps;
 import com.example.jwt_demo.Entity.ProductJoin.ProductMaterials;
 import com.example.jwt_demo.Enums.Category;
@@ -76,6 +77,14 @@ public class Product {
     @OneToMany(mappedBy = "product",cascade = CascadeType.ALL, fetch = FetchType.LAZY , orphanRemoval = true)
     @JsonManagedReference("multipleProductTypes")
     List<ProductMultiple> productMultiples = new ArrayList<>();
+
+    @OneToMany(
+            mappedBy = "product",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<MeasurementOfProducts> measurementOfProducts = new ArrayList<>();
+
 
     @ManyToOne
     @JoinColumn(name = "user_id")

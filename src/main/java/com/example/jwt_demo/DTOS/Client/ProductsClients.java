@@ -26,5 +26,8 @@ public class ProductsClients {
     private Double normalProductPrice;
     private Long normalProductDiscount;
     private String productColor;
+    private Double stars;
+    private Long amountOfReviews;
+    private Boolean isNew;
 
 }

@@ -1226,43 +1226,46 @@ public class ProductController {
     }
 
 
-    @GetMapping("/getProductsClients/{amount}")
-    public List<ProductsClients> getProductsClients(@PathVariable int amount) {
-
-        List<Object[]> results = productRepository.findProductsClients();
-
-        return results.stream()
-                .map(row -> new ProductsClients(
-                        ((Number) row[0]).longValue(),
-                        (String) row[1],
-                        row[2] != null
-                                ? Category.valueOf(row[2].toString())
-                                : null,
-                        Boolean.TRUE.equals(row[3]),
-                        null,
-                        (String) row[4],
-                        row[5],
-                        row[6],
-                        row[7],
-                        row[8],
-                        row[9] != null
-                                ? ((Number) row[9]).doubleValue()
-                                : null,
-                        row[10] != null
-                                ? ((Number) row[10]).longValue()
-                                : null,
-                        (String) row[11]
-                ))
-                .toList();
-    }
+//    @GetMapping("/getProductsClients/{amount}")
+//    public List<ProductsClients> getProductsClients(@PathVariable int amount) {
+//
+//        List<Object[]> results = productRepository.findProductsClients();
+//
+//        return results.stream()
+//                .map(row -> new ProductsClients(
+//                        ((Number) row[0]).longValue(),
+//                        (String) row[1],
+//                        row[2] != null
+//                                ? Category.valueOf(row[2].toString())
+//                                : null,
+//                        Boolean.TRUE.equals(row[3]),
+//                        null,
+//                        (String) row[4],
+//                        row[5],
+//                        row[6],
+//                        row[7],
+//                        row[8],
+//                        row[9] != null
+//                                ? ((Number) row[9]).doubleValue()
+//                                : null,
+//                        row[10] != null
+//                                ? ((Number) row[10]).longValue()
+//                                : null,
+//                        (String) row[11]
+//                ))
+//                .toList();
+//    }
 
     @GetMapping("/getSimilarItems/{category}/{ignore}")
-    public List<ProductsClients> getSimilarItems(@PathVariable Category category, @PathVariable Long ignore) {
+    public List<ProductsClients> getSimilarItems(
+            @PathVariable Category category,
+            @PathVariable Long ignore) {
 
-
-        List<Object[]> results = productRepository.findProductsClientsWithCategory(category.toString(),ignore , PageRequest.of(0,10));
-
-        System.out.println(results.size());
+        List<Object[]> results = productRepository.findProductsClientsWithCategory(
+                category.toString(),
+                ignore,
+                PageRequest.of(0, 10)
+        );
 
         return results.stream()
                 .map(row -> new ProductsClients(
@@ -1284,10 +1287,16 @@ public class ProductController {
                         row[10] != null
                                 ? ((Number) row[10]).longValue()
                                 : null,
-                        (String) row[11]
+                        (String) row[11],
+                        row[12] != null
+                                ? ((Number) row[12]).doubleValue()
+                                : 0.0,
+                        row[13] != null
+                                ? ((Number) row[13]).longValue()
+                                : 0L,
+                        row[14] != null && ((Number) row[14]).intValue() == 1
                 ))
                 .toList();
-
     }
 
     @GetMapping("/getClientCategorysWithCount")
@@ -1380,7 +1389,14 @@ public class ProductController {
                         row[11] != null
                                 ? ((Number) row[11]).longValue()
                                 : null,
-                        (String) row[12]
+                        (String) row[12],
+                        row[13] != null
+                                ? ((Number) row[13]).doubleValue()
+                                : 0.0,
+                        row[14] != null
+                                ? ((Number) row[14]).longValue()
+                                : 0L,
+                        row[15] != null && ((Number) row[15]).intValue() == 1
                 ))
                 .toList();
     }
@@ -1430,7 +1446,14 @@ public class ProductController {
                         row[11] != null
                                 ? ((Number) row[11]).longValue()
                                 : null,
-                        (String) row[12]
+                        (String) row[12],
+                        row[13] != null
+                                ? ((Number) row[13]).doubleValue()
+                                : 0.0,
+                        row[14] != null
+                                ? ((Number) row[14]).longValue()
+                                : 0L,
+                        row[15] != null && ((Number) row[15]).intValue() == 1
                 ))
                 .toList();
     }

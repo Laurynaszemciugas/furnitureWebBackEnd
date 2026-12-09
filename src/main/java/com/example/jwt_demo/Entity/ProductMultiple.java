@@ -1,13 +1,12 @@
 package com.example.jwt_demo.Entity;
 
-import com.example.jwt_demo.Entity.ProductJoin.ProductFinishSteps;
+import com.example.jwt_demo.Entity.ProductJoin.MeasurementOfProducts;
 import com.example.jwt_demo.Entity.ProductJoin.ProductMaterials;
 import com.example.jwt_demo.Enums.Category;
 import com.example.jwt_demo.Enums.Status;
 import com.example.jwt_demo.Enums.Stock;
 import com.example.jwt_demo.Enums.Visibility;
 import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -68,6 +67,16 @@ public class ProductMultiple {
             orphanRemoval = true
     )
     private List<ProductMaterials> materials = new ArrayList<>();
+
+
+    @OneToMany(
+            mappedBy = "productMultiple",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<MeasurementOfProducts> measurementOfProducts = new ArrayList<>();
+
+
 
 
     @ManyToOne
