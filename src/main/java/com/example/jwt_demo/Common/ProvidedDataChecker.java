@@ -135,6 +135,11 @@ public class ProvidedDataChecker {
             Object defaultValue = s.get(defaultConst);
             Object givenValue = s.get(valueGiven);
 
+            // skip nulls
+            if(defaultValue == null){
+                continue;
+            }
+
             if(Objects.equals(defaultValue,givenValue)){
                 s.set(valueGiven,null);
             }

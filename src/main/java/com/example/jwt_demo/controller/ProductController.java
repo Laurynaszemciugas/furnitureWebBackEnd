@@ -29,9 +29,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/product")
@@ -1349,6 +1347,8 @@ public class ProductController {
     public List<ProductsClients> getProductsAccordingToFilter(@RequestBody ClientProductsFilter filter) {
 
 
+
+
         System.out.println(filter.getCategories());
         filter = providedDataChecker.defaultValueChecker(filter, ClientProductsFilter.class);
 
@@ -1369,7 +1369,8 @@ public class ProductController {
                 PageRequest.of(filter.getPage(), filter.getPageCount())
         );
 
-        return results.stream()
+
+        List<ProductsClients> items = results.stream()
                 .map(row -> new ProductsClients(
                         ((Number) row[0]).longValue(),
                         (String) row[1],
@@ -1399,8 +1400,87 @@ public class ProductController {
                         row[15] != null && ((Number) row[15]).intValue() == 1
                 ))
                 .toList();
+
+        switch (filter.getFilterItemsRules()) {
+
+            case MOST_POPULAR -> items = items.stream()
+                    .sorted(Comparator.comparing(
+                            ProductsClients::getStars,
+                            Comparator.nullsLast(Comparator.reverseOrder())
+                    ))
+                    .toList();
+
+            case LEAST_POPULAR -> items = items.stream()
+                    .sorted(Comparator.comparing(
+                            ProductsClients::getStars,
+                            Comparator.nullsLast(Comparator.naturalOrder())
+                    ))
+                    .toList();
+
+            case NAME_A_Z -> items = items.stream()
+                    .sorted(Comparator.comparing(
+                            ProductsClients::getProductName,
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)
+                    ))
+                    .toList();
+
+            case NAME_Z_A -> items = items.stream()
+                    .sorted(Comparator.comparing(
+                            ProductsClients::getProductName,
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER.reversed())
+                    ))
+                    .toList();
+
+            case PRICE_HIGH_LOW -> items = items.stream()
+                    .sorted(Comparator.comparing(
+                            p -> getProductSortPrice(p, true),
+                            Comparator.nullsLast(Comparator.reverseOrder())
+                    ))
+                    .toList();
+
+            case PRICE_LOW_HIGH -> items = items.stream()
+                    .sorted(Comparator.comparing(
+                            p -> getProductSortPrice(p, false),
+                            Comparator.nullsLast(Comparator.naturalOrder())
+                    ))
+                    .toList();
+        }
+
+
+        return items;
     }
 
+
+    private Double getProductSortPrice(ProductsClients product, boolean highest) {
+
+        if (product.isMultiVariants() && product.getMultiVariantPrices() != null) {
+
+            Object prices = product.getMultiVariantPrices();
+
+            List<Double> values = new ArrayList<>();
+
+            if (prices instanceof Collection<?> collection) {
+                values = collection.stream()
+                        .filter(Objects::nonNull)
+                        .map(p -> ((Number) p).doubleValue())
+                        .toList();
+
+            } else if (prices instanceof String str) {
+                values = Arrays.stream(str.split(","))
+                        .map(String::trim)
+                        .map(Double::parseDouble)
+                        .toList();
+            }
+
+            if (!values.isEmpty()) {
+                return highest
+                        ? Collections.max(values)
+                        : Collections.min(values);
+            }
+        }
+
+        return product.getNormalProductPrice();
+    }
 
     @PostMapping("/getProductsAccordingToFilterRandom")
     public List<ProductsClients> getProductsAccordingToFilterRandom(@RequestBody ClientProductsFilter filter) {

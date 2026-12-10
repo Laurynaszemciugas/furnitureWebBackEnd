@@ -1,6 +1,7 @@
 package com.example.jwt_demo.FilterDTO.Clients;
 
 import com.example.jwt_demo.Enums.Category;
+import com.example.jwt_demo.Enums.FilterItemsRules;
 import com.example.jwt_demo.Enums.Stock;
 import lombok.*;
 
@@ -25,5 +26,6 @@ public class ClientProductsFilter {
     private String stars = "All";
     private int page = 0;
     private int pageCount = 20;
+    private FilterItemsRules filterItemsRules = null;
 
 }
