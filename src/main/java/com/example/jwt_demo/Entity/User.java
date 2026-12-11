@@ -1,7 +1,11 @@
 package com.example.jwt_demo.Entity;
 
+import com.example.jwt_demo.Entity.ProductJoin.ProductFinishSteps;
+import com.example.jwt_demo.Entity.ProductJoin.UserFavoriteProducts;
 import com.example.jwt_demo.Enums.*;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
@@ -68,6 +72,9 @@ public class User {
 
     @OneToOne(mappedBy = "user",cascade = CascadeType.ALL, fetch = FetchType.LAZY , orphanRemoval = true)
     private UserSettings userSettingsList;
+
+
+
 
 
 }

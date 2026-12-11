@@ -13,6 +13,7 @@ import com.example.jwt_demo.DTOS.Product.ProductReportPieChart;
 import com.example.jwt_demo.Entity.*;
 import com.example.jwt_demo.Entity.ProductJoin.ProductFinishSteps;
 import com.example.jwt_demo.Entity.ProductJoin.ProductMaterials;
+import com.example.jwt_demo.Entity.ProductJoin.UserFavoriteProducts;
 import com.example.jwt_demo.Enums.*;
 import com.example.jwt_demo.DTOS.Product.ProductFeedModel;
 import com.example.jwt_demo.FilterDTO.Clients.ClientProductsFilter;
@@ -76,6 +77,9 @@ public class ProductController {
 
     @Autowired
     ProductFinishStepsRepository productFinishStepsRepository;
+
+    @Autowired
+    UserFavoriteProductsRepository userFavoriteProductsRepository;
 
 
 
@@ -1586,6 +1590,54 @@ public class ProductController {
 
     }
 
+
+
+    @GetMapping("/getUserFavoriteProducts")
+    public List<UserFavoriteProducts> getUserFavoriteProducts() {
+
+        CustomUserDetails user = common.getUserData();
+
+        if(user == null){
+            return new ArrayList<UserFavoriteProducts>() ;
+        }
+
+
+        List<UserFavoriteProducts> userFavoriteProducts =userFavoriteProductsRepository.findAllUserFavoriteProducts(user.getId());
+
+
+
+        return userFavoriteProducts;
+    }
+
+    @GetMapping("/addProductToFavorites/{id}")
+    public ResponseEntity<ErrorResponse> addProductToFavorites(@PathVariable Long id) {
+
+        CustomUserDetails user = common.getUserData();
+
+        Product product = productRepository.findById(id).orElseThrow();
+
+        UserFavoriteProducts newFavoriteProduct = new UserFavoriteProducts();
+        newFavoriteProduct.setUser(userRepository.findById(user.getId()).orElseThrow());
+        newFavoriteProduct.setProduct(id);
+
+        userFavoriteProductsRepository.save(newFavoriteProduct);
+
+      return ResponseEntity.ok(new ErrorResponse(String.format("Whitelisted %s",product.getProductName()), Warnings.OK));
+    }
+
+    @GetMapping("/removeProductToFavorites/{id}")
+    public ResponseEntity<ErrorResponse> removeProductToFavorites(@PathVariable Long id) {
+
+        CustomUserDetails user = common.getUserData();
+
+
+        Product product = productRepository.findById(id).orElseThrow();
+
+
+        userFavoriteProductsRepository.deleteById(userFavoriteProductsRepository.findFavoriteToRemove(user.getId(),product.getId()));
+
+        return ResponseEntity.ok(new ErrorResponse(String.format("Whitelisted %s",product.getProductName()), Warnings.OK));
+    }
 
 
 

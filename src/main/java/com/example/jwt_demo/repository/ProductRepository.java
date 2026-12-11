@@ -887,7 +887,7 @@ WHERE
             SELECT AVG(pc.review)
             FROM product_comments pc
             WHERE pc.product_id = p.id
-        ) >= :stars
+        ) <= :stars
     )
 
     /* NORMAL PRODUCT FILTERS */
@@ -1126,7 +1126,7 @@ WHERE
             SELECT AVG(pc.review)
             FROM product_comments pc
             WHERE pc.product_id = p.id
-        ) >= :stars
+        ) <= :stars
     )
 
     /* NORMAL PRODUCT FILTERS */
