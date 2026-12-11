@@ -1543,6 +1543,60 @@ public class ProductController {
     }
 
 
+    @PostMapping("/getWhiteListedProducts")
+    public List<ProductsClients> getWhiteListedProducts(@RequestBody ClientProductsFilter filter) {
+
+        CustomUserDetails user = common.getUserData();
+        filter = providedDataChecker.defaultValueChecker(filter, ClientProductsFilter.class);
+
+
+        List<Object[]> results = productRepository.getWhiteListedProducts(
+                filter.getPrompt(),
+                filter.getCategories(),
+                filter.getPriceFrom(),
+                filter.getPriceTo(),
+                filter.getMaterials(),
+                filter.getColor(),
+                filter.getStocks(),
+                filter.getDiscount(),
+                filter.getStars() == null ? null : Long.valueOf(filter.getStars()),
+                user.getId(),
+                PageRequest.of(filter.getPage(), filter.getPageCount())
+        );
+
+        return results.stream()
+                .map(row -> new ProductsClients(
+                        ((Number) row[0]).longValue(),
+                        (String) row[1],
+                        row[2] != null
+                                ? Category.valueOf(row[2].toString())
+                                : null,
+                        Boolean.TRUE.equals(row[3]),
+                        row[4],
+                        (String) row[5],
+                        row[6],
+                        row[7],
+                        row[8],
+                        row[9],
+                        row[10] != null
+                                ? ((Number) row[10]).doubleValue()
+                                : null,
+                        row[11] != null
+                                ? ((Number) row[11]).longValue()
+                                : null,
+                        (String) row[12],
+                        row[13] != null
+                                ? ((Number) row[13]).doubleValue()
+                                : 0.0,
+                        row[14] != null
+                                ? ((Number) row[14]).longValue()
+                                : 0L,
+                        row[15] != null && ((Number) row[15]).intValue() == 1
+                ))
+                .toList();
+    }
+
+
 
     @PostMapping("/addNewReview")
     public ResponseEntity<ErrorResponse> addNewReview(@RequestBody AddNewReviewProduct comment) {
@@ -1637,6 +1691,16 @@ public class ProductController {
         userFavoriteProductsRepository.deleteById(userFavoriteProductsRepository.findFavoriteToRemove(user.getId(),product.getId()));
 
         return ResponseEntity.ok(new ErrorResponse(String.format("Whitelisted %s",product.getProductName()), Warnings.OK));
+    }
+
+    @GetMapping("/removeAllHeart")
+    public ResponseEntity<ErrorResponse> removeAllHeart() {
+
+        CustomUserDetails user = common.getUserData();
+
+        userFavoriteProductsRepository.deleteAllFavoriteProducts(user.getId());
+
+        return ResponseEntity.ok(new ErrorResponse("All whitelisted products where cleared", Warnings.OK));
     }
 
 
