@@ -157,7 +157,6 @@ public class EmployeeController {
 
 
 
-
         cleanEmpLoyee.setProfileImage(convertImages.saveImage(emp.getImageData(), savedEmpUser.getImageUrl()));
         cleanEmpLoyee.setImageData(null);
 

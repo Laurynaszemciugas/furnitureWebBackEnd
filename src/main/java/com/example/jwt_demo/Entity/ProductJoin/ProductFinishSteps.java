@@ -1,6 +1,7 @@
 package com.example.jwt_demo.Entity.ProductJoin;
 
 
+import com.example.jwt_demo.Entity.CustomProduct;
 import com.example.jwt_demo.Entity.Product;
 import com.example.jwt_demo.Entity.User;
 import com.example.jwt_demo.Enums.ProductFinishStepStatus;
@@ -32,6 +33,11 @@ public class ProductFinishSteps {
     @JoinColumn(name = "product_id")
     @JsonIgnore
     private Product product = null;
+
+    @ManyToOne
+    @JoinColumn(name = "customProduct_id")
+    @JsonIgnore
+    private CustomProduct customProduct = null;
 
 
 

@@ -481,8 +481,53 @@ public class DatabaseChecks {
 
         for (var prods : order.getProductsData()) {
 
+            //Custom
+            if(prods.getProductMultiple() == null && prods.getProduct() == null){
 
-            if(prods.getProductMultiple() != null){
+
+                Long amountOfProductTaken = prods.getAmountOfProduct();
+
+                for (var mats : prods.getCustomProduct().getMaterials()) {
+
+
+                    Materials mat = materialRepository.findById(mats.getMaterials().getId()).orElseThrow();
+
+                    Long materialUsed = mats.getAmountUsed();
+
+                    Long getStock = mat.getInStock();
+
+
+                    Long newStock = getStock - (materialUsed * amountOfProductTaken);
+
+                    if (newStock < 0) {
+                        newStock = 0L;
+                    }
+
+                    //mat.setInStock(newStock);
+
+                    Long lowThreshold = mat.getMinThresHold();
+
+                    if (getStock > lowThreshold) {
+                        mat.setStock(Stock.In_Stock);
+                    }
+                    if (getStock <= lowThreshold) {
+                        mat.setStock(Stock.Low_Stock);
+                    }
+                    if (getStock == 0) {
+                        mat.setStock(Stock.No_Stock);
+                    }
+
+                    materialRepository.save(mat);
+
+
+                }
+
+
+            }
+
+
+            // Multi variant
+            if(prods.getProductMultiple() != null && prods.getProduct() != null){
 
 
                 if (prods.getProductMultiple().isStockCalculatedManually()) {
@@ -533,7 +578,8 @@ public class DatabaseChecks {
                 }
             }
 
-            else{
+            // Normal Products
+            if(prods.getProductMultiple() == null && prods.getProduct() != null){
 
             if (prods.getProduct().isStockCalculatedManually()) {
 

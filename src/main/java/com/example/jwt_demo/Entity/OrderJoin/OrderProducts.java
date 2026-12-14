@@ -1,9 +1,6 @@
 package com.example.jwt_demo.Entity.OrderJoin;
 
-import com.example.jwt_demo.Entity.Orders;
-import com.example.jwt_demo.Entity.Product;
-import com.example.jwt_demo.Entity.ProductMultiple;
-import com.example.jwt_demo.Entity.User;
+import com.example.jwt_demo.Entity.*;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
@@ -34,6 +31,10 @@ public class OrderProducts {
     @ManyToOne
     @JoinColumn(name = "productMultiple_id")
     private ProductMultiple productMultiple;
+
+    @ManyToOne
+    @JoinColumn(name = "customProduct_id")
+    private CustomProduct customProduct;
 
 
     @ManyToOne

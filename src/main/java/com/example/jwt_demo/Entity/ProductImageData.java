@@ -42,6 +42,12 @@ public class ProductImageData {
     private ProductMultiple productMultiple;
 
     @ManyToOne
+    @JoinColumn(name = "custom_product_id")
+    @JsonIgnore
+    private CustomProduct customProduct;
+
+
+    @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
 

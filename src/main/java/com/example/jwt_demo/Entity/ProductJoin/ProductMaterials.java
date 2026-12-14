@@ -1,9 +1,6 @@
 package com.example.jwt_demo.Entity.ProductJoin;
 
-import com.example.jwt_demo.Entity.Materials;
-import com.example.jwt_demo.Entity.Product;
-import com.example.jwt_demo.Entity.ProductMultiple;
-import com.example.jwt_demo.Entity.User;
+import com.example.jwt_demo.Entity.*;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -46,6 +43,11 @@ public class ProductMaterials {
     @JoinColumn(name = "product_multiple_id")
     @JsonIgnore
     private ProductMultiple productMultiple;
+
+    @ManyToOne
+    @JoinColumn(name = "custom_product_id")
+    @JsonIgnore
+    private CustomProduct customProduct;
 
 
     @ManyToOne

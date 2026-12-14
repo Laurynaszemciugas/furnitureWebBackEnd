@@ -840,16 +840,17 @@ public class OrderSavedService {
         sameExistingOrder.setPayMethod(order.getPayMethod());
         sameExistingOrder.setPayStatus(order.getPayStatus());
 
+
+
+
         databaseChecks.calculateMaterialsStock(order.getId());
         databaseChecks.checkModifiedOrders(sameExistingOrder.getId(),nonModified);
         databaseChecks.checkOrderSteps(sameExistingOrder.getId(),nonModified);
         databaseChecks.calculateProductsStock(null,false);
         orderRepository.incrementProductsFinished(order.getId());
 
-
-
-
         orderRepository.saveAndFlush(sameExistingOrder);
+
 
 
         actionMaker.makeAction(String.format("ORD-%d %s",order.getId(), "was modified and saved successfully ") + message,user.getId(),null, ActionTrackerEnum.USER, ActionDesciptionEnum.Order_Updated);
