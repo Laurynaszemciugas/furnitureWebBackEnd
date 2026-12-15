@@ -1,13 +1,11 @@
 package com.example.jwt_demo.service.Order;
 
+import com.example.jwt_demo.Entity.*;
 import com.example.jwt_demo.Entity.EmployeeJoin.OrderEmployees;
-import com.example.jwt_demo.Entity.Materials;
 import com.example.jwt_demo.Entity.OrderJoin.OrderProducts;
 import com.example.jwt_demo.Entity.OrderJoin.OrderStepsToComplete;
-import com.example.jwt_demo.Entity.Orders;
-import com.example.jwt_demo.Entity.Product;
+import com.example.jwt_demo.Entity.ProductJoin.ProductFinishSteps;
 import com.example.jwt_demo.Entity.ProductJoin.ProductMaterials;
-import com.example.jwt_demo.Entity.ProductMultiple;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -43,7 +41,7 @@ public class CopyOrder {
 
 
                     // Copy normal product, if present
-                    if (oldProduct.getProduct() != null) {
+                    if(oldProduct.getProductMultiple() == null && oldProduct.getProduct() != null) {
 
                         Product productCopy = new Product();
 
@@ -101,7 +99,7 @@ public class CopyOrder {
 
 
                     // Copy multi-variant product, if present
-                    if (oldProduct.getProductMultiple() != null) {
+                    if(oldProduct.getProductMultiple() != null && oldProduct.getProduct() != null){
 
                         ProductMultiple oldMultiple =
                                 oldProduct.getProductMultiple();
@@ -159,6 +157,94 @@ public class CopyOrder {
                         multipleCopy.setMaterials(copiedMultipleMaterials);
 
                         newProduct.setProductMultiple(multipleCopy);
+                    }
+
+                    // Copy custom product, if present
+                    if(oldProduct.getProductMultiple() == null && oldProduct.getProduct() == null){
+
+
+                        CustomProduct oldCustom = oldProduct.getCustomProduct();
+
+                        CustomProduct customCopy = new CustomProduct();
+
+                        customCopy.setId(oldCustom.getId());
+                        customCopy.setUuid(oldCustom.getUuid());
+                        customCopy.setColor(oldCustom.getColor());
+                        customCopy.setMaterialType(oldCustom.getMaterialType());
+                        customCopy.setProductName(oldCustom.getProductName());
+                        customCopy.setProductDescription(oldCustom.getProductDescription());
+                        customCopy.setNotes(oldCustom.getNotes());
+                        customCopy.setWidth(oldCustom.getWidth());
+                        customCopy.setHeight(oldCustom.getHeight());
+                        customCopy.setDepth(oldCustom.getDepth());
+                        customCopy.setPrice(oldCustom.getPrice());
+                        customCopy.setCreated(oldCustom.getCreated());
+                        customCopy.setUser(oldCustom.getUser());
+
+                        // Copy images
+                        List<ProductImageData> copiedImages =
+                                oldCustom.getImages()
+                                        .stream()
+                                        .map(oldImage -> {
+                                            ProductImageData newImage = new ProductImageData();
+
+                                            newImage.setId(oldImage.getId());
+                                            newImage.setImageUrl(oldImage.getImageUrl());
+
+                                            return newImage;
+                                        })
+                                        .toList();
+
+                        customCopy.setImages(copiedImages);
+
+                        // Copy materials
+                        List<ProductMaterials> copiedCustomMaterials =
+                                oldCustom.getMaterials()
+                                        .stream()
+                                        .map(oldMaterial -> {
+                                            ProductMaterials newMaterial = new ProductMaterials();
+
+                                            newMaterial.setId(oldMaterial.getId());
+                                            newMaterial.setAmountUsed(oldMaterial.getAmountUsed());
+
+                                            Materials materialCopy = new Materials();
+                                            materialCopy.setId(oldMaterial.getMaterials().getId());
+                                            materialCopy.setMaterialName(
+                                                    oldMaterial.getMaterials().getMaterialName()
+                                            );
+                                            materialCopy.setInStock(
+                                                    oldMaterial.getMaterials().getInStock()
+                                            );
+
+                                            newMaterial.setMaterials(materialCopy);
+
+                                            return newMaterial;
+                                        })
+                                        .toList();
+
+                        customCopy.setMaterials(copiedCustomMaterials);
+
+                        // Copy finish steps
+                        List<ProductFinishSteps> copiedFinishSteps =
+                                oldCustom.getProductFinishSteps()
+                                        .stream()
+                                        .map(oldStep -> {
+                                            ProductFinishSteps newStep = new ProductFinishSteps();
+
+                                            newStep.setId(oldStep.getId());
+                                            newStep.setUuId(oldStep.getUuId());
+                                            newStep.setStepId(oldStep.getStepId());
+                                            newStep.setStepName(oldStep.getStepName());
+                                            newStep.setStepDescription(oldStep.getStepDescription());
+
+                                            return newStep;
+                                        })
+                                        .toList();
+
+                        customCopy.setProductFinishSteps(copiedFinishSteps);
+
+                        newProduct.setCustomProduct(customCopy);
+
                     }
 
 

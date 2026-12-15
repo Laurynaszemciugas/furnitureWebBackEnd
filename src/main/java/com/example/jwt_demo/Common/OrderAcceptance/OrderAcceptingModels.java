@@ -95,10 +95,9 @@ public class OrderAcceptingModels {
                 countTheTimesAccordingToUser.remove(newOrder.getId());
 
                 orderRepository.save(newOrder);
-//                databaseChecks.calculateMaterialsStock(newOrder.getId());
-//                databaseChecks.checkNewAddedOrder(newOrder.getId(),false);
-//                databaseChecks.addReserveFromCreatedOrder(newOrder.getId());
-//                databaseChecks.calculateProductsStock(null, false);
+                databaseChecks.calculateMaterialsStock(newOrder.getId());
+                databaseChecks.addReserveFromCreatedOrder(newOrder.getId());
+                databaseChecks.calculateProductsStock(null, false);
 
 
                 return ResponseEntity.ok(new ErrorResponse(String.format("Order [ORD-%d] was created successfully", newOrder.getId()), Warnings.OK));
@@ -484,7 +483,6 @@ public class OrderAcceptingModels {
             orderRepository.save(order);
 
             databaseChecks.calculateMaterialsStock(order.getId());
-            databaseChecks.checkNewAddedOrder(order.getId(),false);
             databaseChecks.addReserveFromCreatedOrder(order.getId());
             databaseChecks.calculateProductsStock(null, false);
 
@@ -535,12 +533,15 @@ public class OrderAcceptingModels {
         else{
 
             Double totalPrice = 0.0;
+
+
+
             for(var s : order.getProductsData()){
 
 
 
 
-                if(s.getProductMultiple() == null && s.getProduct() == null){
+                if(s.getCustomProduct() != null){
 
                     CustomProduct customProduct = s.getCustomProduct();
                     customProduct.setUser(newOrder.getUser());
@@ -551,11 +552,11 @@ public class OrderAcceptingModels {
 
                 }
 
-                if(s.getProductMultiple() == null && s.getProduct() != null){
+                if(s.getProduct() != null){
                     Product product = productRepository.findById(s.getProduct().getId()).orElseThrow();
                     totalPrice+= s.getAmountOfProduct()* product.getPrice();
                 }
-                if(s.getProductMultiple() != null && s.getProduct() != null){
+                if(s.getProductMultiple() != null){
                     ProductMultiple product = multipleProductRepository.findById(s.getProductMultiple().getId()).orElseThrow();
                     totalPrice+= s.getAmountOfProduct()* product.getPrice();
                 }
@@ -732,8 +733,6 @@ public class OrderAcceptingModels {
 
 
 
-
-
         List<OrderProducts> products = new ArrayList<>();
         for(var s : order.getProductsData()){
 
@@ -744,21 +743,26 @@ public class OrderAcceptingModels {
 
 
             // custom product
-            if(s.getProductMultiple() == null && s.getProduct() == null){
+            if(s.getCustomProduct() != null){
+
+                System.out.println("Custommmmmmmmmmmmmmmmmmmmmmmm");
 
             }
             // multiple variant product
-            if(s.getProductMultiple() != null && s.getProduct() != null){
+            if(s.getProductMultiple() != null){
+                System.out.println("Multiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii");
                 productMultiple = multipleProductRepository.findById(s.getProductMultiple().getId()).orElseThrow();
                 product = productRepository.findById(productMultiple.getProduct().getId()).orElseThrow(()-> new ValidationException("Product not founds", Warnings.ERROR));
 
 
             }
             // normal product
-            if(s.getProductMultiple() == null && s.getProduct() != null){
+            if(s.getProduct() != null){
+                System.out.println("Normalllllllllllllllllllllllllll");
                 product = productRepository.findById(s.getProduct().getId()).orElseThrow(()-> new ValidationException("Product not found", Warnings.ERROR));
 
             }
+
 
 
 
@@ -780,10 +784,12 @@ public class OrderAcceptingModels {
 
             List<OrderStepsToComplete> orderSteps = new ArrayList<>();
 
-            if(product != null) {
+            // normal product or Multi variant product
+            if(product != null || productMultiple != null) {
 
                 orderProducts.setProduct(product);
                 orderProducts.setProductMultiple(productMultiple);
+                orderProducts.setCustomProduct(null);
 
                 orderProducts.setOrder(newOrder);
                 if (s.getProduct() != null) {
@@ -806,6 +812,7 @@ public class OrderAcceptingModels {
 
                 for (var step : product.getSteps()) {
 
+                    step.setUuId(UUID.randomUUID().toString());
 
                     OrderStepsToComplete orderStep = new OrderStepsToComplete();
 
@@ -819,7 +826,7 @@ public class OrderAcceptingModels {
                         orderStep.setStepsCompleted(0L);
 
                         orderStep.setStepId(1L);
-                        orderStep.setUuId("PACK");
+                        orderStep.setUuId(step.getUuId());
                         orderStep.setStepRealId(step.getId());
                         orderStep.setStepName("Package the product");
                         orderStep.setStepDescription("Package the product using the styro foam bubble rap");
@@ -837,7 +844,7 @@ public class OrderAcceptingModels {
 
                         orderStep.setStepsNeeded(orderProducts.getAmountOfProduct());
                         orderStep.setStepsCompleted(0L);
-                        orderStep.setUuId(UUID.randomUUID().toString());
+                        orderStep.setUuId(step.getUuId());
                         orderStep.setStepRealId(step.getId());
                         orderStep.setStepId(step.getStepId());
                         orderStep.setStepName(step.getStepName());
@@ -862,7 +869,7 @@ public class OrderAcceptingModels {
                         packageStep.setStepsCompleted(0L);
 
                         packageStep.setStepId(i);
-                        packageStep.setUuId(UUID.randomUUID().toString());
+                        packageStep.setUuId(step.getUuId());
                         packageStep.setStepRealId(step.getId());
                         packageStep.setStepName("Package the product");
                         packageStep.setStepDescription("Package the product using the styro foam bubble rap");
@@ -882,12 +889,7 @@ public class OrderAcceptingModels {
 
             // custom product
             else{
-
-
                 CustomProduct customProduct = s.getCustomProduct();
-
-                if (customProduct.getId() == null) {
-
                     customProduct.setUser(newOrder.getUser());
 
                     // Set CustomProduct reference on images
@@ -917,12 +919,8 @@ public class OrderAcceptingModels {
 
                     customProduct = customProductRepository.save(customProduct);
 
-                } else {
-                    customProduct = customProductRepository.findById(customProduct.getId())
-                            .orElseThrow(() -> new RuntimeException("Custom product not found"));
-                }
 
-// Set OrderProducts
+                // Set OrderProducts
                 orderProducts.setCustomProduct(customProduct);
                 orderProducts.setProduct(null);
                 orderProducts.setProductMultiple(null);
@@ -930,7 +928,6 @@ public class OrderAcceptingModels {
                 orderProducts.setAmountOfProduct(s.getAmountOfProduct());
                 orderProducts.setCost(s.getAmountOfProduct() * customProduct.getPrice());
 
-                // steps are done in main not in variants
                 Long sizeOfTheSteps = 0L;
                 if (product != null) {
                     sizeOfTheSteps = Long.valueOf(product.getSteps().size());
@@ -939,7 +936,7 @@ public class OrderAcceptingModels {
                 Long i = 0L;
 
                 for (var step : s.getCustomProduct().getProductFinishSteps()) {
-
+                    step.setUuId(UUID.randomUUID().toString());
 
                     OrderStepsToComplete orderStep = new OrderStepsToComplete();
 
@@ -949,7 +946,7 @@ public class OrderAcceptingModels {
 
                         orderStep.setStepsNeeded(orderProducts.getAmountOfProduct());
                         orderStep.setStepsCompleted(0L);
-                        orderStep.setUuId(UUID.randomUUID().toString());
+                        orderStep.setUuId(step.getUuId());
                         orderStep.setStepRealId(step.getId());
                         orderStep.setStepId(step.getStepId());
                         orderStep.setStepName(step.getStepName());
@@ -973,7 +970,7 @@ public class OrderAcceptingModels {
                         packageStep.setStepsCompleted(0L);
 
                         packageStep.setStepId(i);
-                        packageStep.setUuId(UUID.randomUUID().toString());
+                        packageStep.setUuId(step.getUuId());
                         packageStep.setStepRealId(step.getId());
                         packageStep.setStepName("Package the product");
                         packageStep.setStepDescription("Package the product using the styro foam bubble rap");
