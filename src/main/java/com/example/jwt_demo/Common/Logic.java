@@ -62,6 +62,9 @@ public class Logic {
         if(orderId != null) {
            orders = orderRepository.findById(orderId).orElseThrow();
         }
+
+        System.out.println("Material id " + materialId);
+
         Materials materials = materialRepository.findById(materialId).orElseThrow();
 
 

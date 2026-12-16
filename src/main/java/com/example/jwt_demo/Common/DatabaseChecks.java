@@ -739,7 +739,7 @@ public class DatabaseChecks {
 
             if(prods.getProductMultiple() == null && prods.getProduct() != null){
 
-                OrderProducts old = oldOrder.getProductsData().stream().filter(p->p.getProduct().getId().equals(prods.getProduct().getId())).findFirst().orElse(null);
+                OrderProducts old = oldOrder.getProductsData().stream().filter(p-> p.getProduct() != null && p.getProduct().getId().equals(prods.getProduct().getId())).findFirst().orElse(null);
 
                 if (prods.getProduct().isStockCalculatedManually()) {
 
@@ -820,7 +820,7 @@ public class DatabaseChecks {
 
         for(var productNew : newOrder.getProductsData()) {
 
-            if(productNew.getProductMultiple() != null && productNew.getProduct() != null){
+            if(productNew.getProductMultiple() != null){
 
                 if (productNew.getProductMultiple().isStockCalculatedManually()) {
                     continue;
@@ -887,7 +887,7 @@ public class DatabaseChecks {
 
                 OrderProducts productOld = oldOrder.getProductsData()
                         .stream()
-                        .filter(p -> p.getProduct().getId().equals(productNew.getProduct().getId()))
+                        .filter(p -> p.getProduct() != null && p.getProduct().getId().equals(productNew.getProduct().getId()))
                         .findFirst()
                         .orElse(null);
 
@@ -931,7 +931,7 @@ public class DatabaseChecks {
 
             }
 
-            if(productNew.getProductMultiple() == null && productNew.getProduct() == null){
+            if(productNew.getCustomProduct() != null){
 
 
                 OrderProducts productOld = oldOrder.getProductsData()
@@ -1013,6 +1013,19 @@ public class DatabaseChecks {
     public void checkOrderSteps(Long orderId, Orders oldOrder){
 
         Orders newOrder = orderRepository.findById(orderId).orElseThrow();
+        System.out.println("stepsssssssssssssssssssss");
+
+        System.out.println("New order");
+        for(var s : newOrder.getProductsData()){
+            System.out.println(s);
+        }
+        System.out.println("Old order");
+        for(var s : oldOrder.getProductsData()){
+            System.out.println(s);
+        }
+        System.out.println("stepsssssssssssssssssssss");
+
+
 
 
         for(var prod : new ArrayList<>(newOrder.getProductsData())){
@@ -1023,13 +1036,13 @@ public class DatabaseChecks {
             System.out.println("Source");
 
 
-            if(prod.getProductMultiple() != null && prod.getProduct() != null){
+            if(prod.getProductMultiple() != null){
 
                 System.out.println(prod.getProductMultiple().getId());
 
                 OrderProducts productOld = oldOrder.getProductsData()
                         .stream()
-                        .filter(p -> p.getProductMultiple().getId().equals(prod.getProductMultiple().getId()))
+                        .filter(p -> p.getProductMultiple()!=null && p.getProductMultiple().getId().equals(prod.getProductMultiple().getId()))
                         .findFirst()
                         .orElse(null);
 
@@ -1115,7 +1128,7 @@ public class DatabaseChecks {
 
                 OrderProducts productOld = oldOrder.getProductsData()
                         .stream()
-                        .filter(p -> p.getProduct().getId().equals(prod.getProduct().getId()))
+                        .filter(p -> p.getProduct() != null && p.getProduct().getId().equals(prod.getProduct().getId()))
                         .findFirst()
                         .orElse(null);
 
@@ -1205,7 +1218,8 @@ public class DatabaseChecks {
 
             }
 
-            if(prod.getProductMultiple() == null && prod.getProduct() == null){
+            // add order steps of the custom
+            if(prod.getCustomProduct() != null){
                 OrderProducts productOld = oldOrder.getProductsData()
                         .stream()
                         .filter(p -> p.getCustomProduct().getId().equals(prod.getCustomProduct().getId()))
@@ -1264,9 +1278,6 @@ public class DatabaseChecks {
                     List<OrderStepsToComplete> steps = new ArrayList<>();
                     for(var step : prod.getCustomProduct().getProductFinishSteps()){
 
-                        System.out.println("test");
-                        System.out.println(productOld.getId());
-                        System.out.println(step.getUuId());
 
                         Long orderStepId =
                                 orderStepsToCompleteRepository.getOrderStepsToComplete(
@@ -1303,8 +1314,7 @@ public class DatabaseChecks {
                             continue;
                         }
 
-                        OrderStepsToComplete orderStepsToComplete =
-                                orderStepsToCompleteRepository.findById(orderStepId).orElseThrow();
+                        OrderStepsToComplete orderStepsToComplete = orderStepsToCompleteRepository.findById(orderStepId).orElseThrow();
 
                         orderStepsToComplete.setStepName(step.getStepName());
                         orderStepsToComplete.setStepDescription(step.getStepDescription());
@@ -1357,10 +1367,12 @@ public class DatabaseChecks {
         checkIfOrderDoesntTakeTooMuchSupply(orderId,oldOrder);
         checkIfOrderPossible(orderId,oldOrder);
 
-        System.out.println("baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
 
 
         Orders newOrder = orderRepository.findById(orderId).orElseThrow();
+
+
+
 
         // check if order has new items
         for(var productNew : newOrder.getProductsData()) {
@@ -1432,7 +1444,7 @@ public class DatabaseChecks {
 
                 OrderProducts productOld = oldOrder.getProductsData()
                         .stream()
-                        .filter(p -> p.getProduct().getId().equals(productNew.getProduct().getId()))
+                        .filter(p -> p.getProduct() != null && p.getProduct().getId().equals(productNew.getProduct().getId()))
                         .findFirst()
                         .orElse(null);
 
@@ -1545,13 +1557,26 @@ public class DatabaseChecks {
 
         }
 
+        System.out.println("cehck modidddddddddd");
+        System.out.println("old order");
 
+        for(var productOld : oldOrder.getProductsData()) {
+            System.out.println(productOld);
+        }
+        System.out.println("new order");
+        for(var productOld : newOrder.getProductsData()) {
+            System.out.println(productOld);
+        }
+        System.out.println("cehck modidddddddddd");
 
             // check if product was removed
             for(var productOld : oldOrder.getProductsData()) {
 
-                if(productOld.getProductMultiple() != null && productOld.getProduct() != null){
+                System.out.println("Cheking if items been removed");
 
+                if(productOld.getProductMultiple() != null){
+
+                    System.out.println("Checking the multi variant");
 
                     OrderProducts productNew = newOrder.getProductsData()
                             .stream()
@@ -1614,8 +1639,9 @@ public class DatabaseChecks {
 
                 }
 
-                if(productOld.getProductMultiple() == null && productOld.getProduct() != null){
+                if(productOld.getProduct() != null){
 
+                    System.out.println("Checking the normal product");
 
                     OrderProducts productNew = newOrder.getProductsData()
                             .stream()
@@ -1678,8 +1704,9 @@ public class DatabaseChecks {
 
                 }
 
-                if(productOld.getProductMultiple() == null && productOld.getProduct() == null){
+                if(productOld.getCustomProduct() != null){
 
+                    System.out.println("Checking custom product");
 
                     OrderProducts productNew = newOrder.getProductsData()
                             .stream()
@@ -1737,7 +1764,6 @@ public class DatabaseChecks {
             // check if order was modified like value was set from 5 to 10
                 for(var productNew : newOrder.getProductsData()) {
 
-                    System.out.println("value was modifeid gigggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg");
 
 
                     if(productNew.getProductMultiple() != null && productNew.getProduct() != null){
@@ -1849,7 +1875,7 @@ public class DatabaseChecks {
                     if(productNew.getProductMultiple() == null && productNew.getProduct() != null){
                         OrderProducts productOld = oldOrder.getProductsData()
                                 .stream()
-                                .filter(p -> p.getProduct().getId().equals(productNew.getProduct().getId()))
+                                .filter(p -> p.getProduct() != null && p.getProduct().getId().equals(productNew.getProduct().getId()))
                                 .findFirst()
                                 .orElse(null);
 
@@ -2008,14 +2034,66 @@ public class DatabaseChecks {
                     }
 
 
+                }
 
 
+        for(var productNew : newOrder.getProductsData()) {
+            // check if custom product material count changed
+            if (productNew.getProductMultiple() == null && productNew.getProduct() == null) {
+
+                System.out.println("HOW MUCH MATERIAL TAKENNNNNNNNNNNNNNNNNNNNNN");
+
+                for (var material : productNew.getCustomProduct().getMaterials()) {
+
+                    OrderProducts productOld = oldOrder.getProductsData()
+                            .stream()
+                            .filter(p -> p.getCustomProduct().getUuid().equals(productNew.getCustomProduct().getUuid()))
+                            .findFirst()
+                            .orElse(null);
 
 
+                    if(productOld != null) {
+
+                        for (var oldMats : productOld.getCustomProduct().getMaterials()) {
+                            if (oldMats.getMaterials().getId().equals(material.getMaterials().getId())) {
+                                System.out.println(material.getMaterials().getMaterialName());
+
+                                System.out.println(material.getAmountUsed());
+                                System.out.println(oldMats.getAmountUsed());
+
+                                Long difference = material.getAmountUsed() - oldMats.getAmountUsed();
+                                System.out.println(difference);
 
 
+                                if (difference == 0){
+                                    System.out.println("Non modified material amount");
+                                    continue;
+                                }
+                                // added more material
+                                if(difference > 0){
+                                    System.out.println("Added amount");
+
+                                }
+                                // removed some material
+                                else{
+                                    System.out.println("Removed material amount");
+
+                                }
+
+                            }
+
+
+                        }
+                    }
+                    else{
+                        continue;
+                    }
 
                 }
+
+
+            }
+        }
 
 
 

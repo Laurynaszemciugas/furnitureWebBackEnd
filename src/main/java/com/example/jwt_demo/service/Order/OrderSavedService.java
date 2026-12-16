@@ -696,6 +696,8 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
         // multi variant product
         if(s.getProductMultiple() != null && s.getProduct() != null){
 
+            System.out.println("MULTIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII");
+
             if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
                 throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
             }
@@ -748,6 +750,9 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
         // normal product
         if(s.getProductMultiple() == null && s.getProduct() != null){
 
+            System.out.println("NORMALLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL");
+
+
             if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
                 throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
             }
@@ -791,6 +796,9 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
 
         // custom product
         if(s.getProductMultiple() == null && s.getProduct() == null){
+
+            System.out.println("CUSTOMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM");
+
 
             if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
                 throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
@@ -890,6 +898,9 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
 
 
 
+        for(var s : order.getProductsData()){
+            System.out.println(s);
+        }
 
 
         Orders sameExistingOrder = orderRepository.findById(order.getId()).orElseThrow();
@@ -949,13 +960,10 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
         }
         // =================================
 
-        for (var existingProduct : new ArrayList<>(sameExistingOrder.getProductsData())) {
 
-            System.out.println(existingProduct);
-
-        }
 
         for (var existingProduct : new ArrayList<>(sameExistingOrder.getProductsData())) {
+
 
 
             if(existingProduct.getProductMultiple() != null && existingProduct.getProduct() != null){
@@ -977,8 +985,8 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
 
             }
             if(existingProduct.getProductMultiple() == null && existingProduct.getProduct() != null){
+                System.out.println("NORMALLLLLLLLLLLLLLLLLLLLLLLLLLLLLL");
 
-                System.out.println("Non multi");
                 Long existingProductId = existingProduct.getProduct().getId();
                 boolean stillExists;
                 try {
@@ -1000,7 +1008,8 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
             }
             if(existingProduct.getProductMultiple() == null && existingProduct.getProduct() == null) {
 
-                System.out.println("Custom");
+                System.out.println("CUSTOMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM");
+
                 Long existingProductId = existingProduct.getCustomProduct().getId();
                 boolean stillExists;
                 try {
@@ -1024,12 +1033,16 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
         System.out.println("==========================================================");
 
 
-
-
+        System.out.println("1");
         List<OrderProducts> products = sameExistingOrder.getProductsData();
-        for(var s : order.getProductsData()) {
+        System.out.println("2");
 
-            if(s.getProductMultiple() != null && s.getProduct() != null){
+        for(var s : order.getProductsData()) {
+            System.out.println("3");
+
+            if(s.getProductMultiple() != null){
+
+                System.out.println("MULTIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII");
 
                 Product product = null;
 
@@ -1083,6 +1096,8 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
 
             if(s.getProductMultiple() == null && s.getProduct() != null){
 
+                System.out.println("NORMALLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL");
+
                 if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
                     throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
                 }
@@ -1123,7 +1138,10 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
 
             }
 
-            if(s.getProductMultiple() == null && s.getProduct() == null){
+            if(s.getCustomProduct() != null){
+
+                System.out.println("CUSTOMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM");
+
 
                 if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
                     throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
@@ -1186,16 +1204,18 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
 //                        }
 //                    }
 
+
+                // set uuid to the steps
               // Preserve existing finish step UUIDs
                 if (customProduct.getProductFinishSteps() != null) {
 
+
+                    // Custom product exists
                     if (customProduct.getId() != null) {
 
-                        CustomProduct existingCustomProduct =
-                                customProductRepository.findById(customProduct.getId())
-                                        .orElseThrow();
+                        CustomProduct existingCustomProduct = customProductRepository.findById(customProduct.getId()).orElseThrow();
 
-                        for (ProductFinishSteps newStep : customProduct.getProductFinishSteps()) {
+                        for (var newStep : customProduct.getProductFinishSteps()) {
 
                             newStep.setCustomProduct(customProduct);
 
@@ -1219,8 +1239,9 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
                                 newStep.setUuId(UUID.randomUUID().toString());
                             }
                         }
-                    } else {
-                        for (ProductFinishSteps step : customProduct.getProductFinishSteps()) {
+                    }
+                    else {
+                        for (var step : customProduct.getProductFinishSteps()) {
                             step.setCustomProduct(customProduct);
 
                             if (step.getUuId() == null) {
@@ -1232,7 +1253,6 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
 
                 customProduct = customProductRepository.save(customProduct);
 
-                    customProduct = customProductRepository.save(customProduct);
 
 
                     // Set OrderProducts

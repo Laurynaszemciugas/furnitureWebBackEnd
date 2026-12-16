@@ -240,7 +240,7 @@ public class OrderAcceptingModels {
 
 
                     }
-                    else{
+                    if(productData.getProductMultiple() == null && productData.getProduct() !=null){
 
                         System.out.println("Found normalllll");
 
@@ -266,6 +266,56 @@ public class OrderAcceptingModels {
 
                             continue;
                         }
+
+                        for (var materials : product.getMaterials()) {
+
+                            Long materialId = materials.getMaterials().getId();
+
+                            Long materialNeeded = materials.getAmountUsed();
+
+                            Long totalMaterialNeeded = productAmountNeeded * materialNeeded;
+
+                            for (var s : allMaterials) {
+                                if (s.getId().equals(materialId)) {
+
+                                    Long availableMaterial = s.getInStock();
+
+                                    // remove the order if its taking more or equal items
+                                    if (totalMaterialNeeded >= availableMaterial) {
+                                        bannedOrders.add(orderId);
+                                        break;
+                                    } else {
+
+                                        System.out.println(orderId);
+                                        System.out.println("Material " + materials.getMaterials().getMaterialName());
+                                        System.out.println("Total material neeeded " + totalMaterialNeeded);
+                                        System.out.println("Total material exists " + availableMaterial);
+                                        System.out.println("Percentage taken " + ((double) totalMaterialNeeded / (double) availableMaterial) * 100);
+                                        System.out.println("---------------------------------------------");
+
+                                        percentageNeeded += ((double) totalMaterialNeeded / (double) availableMaterial) * 100;
+                                    }
+
+                                }
+                            }
+
+
+                        }
+
+                        orderCalculation.add(new MostOrders(orders, percentageNeeded));
+
+                    }
+
+
+                    if(productData.getCustomProduct() != null){
+
+                        System.out.println("Found custom");
+
+
+                        CustomProduct product = customProductRepository.findById(productData.getCustomProduct().getId()).orElseThrow();
+
+                        Long productAmountNeeded = productData.getAmountOfProduct();
+
 
                         for (var materials : product.getMaterials()) {
 
@@ -383,12 +433,12 @@ public class OrderAcceptingModels {
                                 canOrderBeAccepted = false;
 
                             }
-                            logic.materialMovementTracker(productData.getOrder().getUser().getId(),productData.getOrder().getId(), material.getId(),materialStock,newStock);
+                            logic.materialMovementTracker(productData.getOrder().getUser().getId(),productData.getOrder().getId(), material.getMaterials().getId(),materialStock,newStock);
                         }
                     }
 
                 }
-                else {
+                if(productData.getProductMultiple() == null && productData.getProduct() != null) {
 
                     Product product = productRepository.findById(productData.getProduct().getId()).orElseThrow();
 
@@ -433,10 +483,51 @@ public class OrderAcceptingModels {
 
                             }
 
-                            logic.materialMovementTracker(productData.getOrder().getUser().getId(),productData.getOrder().getId(), material.getId(),materialStock,newStock);
+                            logic.materialMovementTracker(productData.getOrder().getUser().getId(),productData.getOrder().getId(), material.getMaterials().getId(),materialStock,newStock);
 
                         }
                     }
+                }
+
+                if(productData.getCustomProduct() != null){
+
+                    CustomProduct product = customProductRepository.findById(productData.getCustomProduct().getId()).orElseThrow();
+
+                    Long productAmountNeeded = productData.getAmountOfProduct();
+
+
+                        for (var material : product.getMaterials()) {
+
+
+                            Materials inTheDb = new Materials();
+
+                            for (var materialInDb : allMaterials) {
+                                if (material.getMaterials().getId().equals(materialInDb.getId())) {
+                                    inTheDb = materialInDb;
+                                }
+                            }
+
+                            Long materialNeeded = material.getAmountUsed();
+
+                            Long totalMaterialNeeded = productAmountNeeded * materialNeeded;
+
+
+                            Long materialStock = inTheDb.getInStock();
+
+                            Long newStock = materialStock - totalMaterialNeeded;
+
+                            if (newStock < 0) {
+
+                                canOrderBeAccepted = false;
+
+                            }
+
+                            logic.materialMovementTracker(productData.getOrder().getUser().getId(),productData.getOrder().getId(), material.getMaterials().getId(),materialStock,newStock);
+                        }
+
+
+
+
                 }
 
 
@@ -459,6 +550,14 @@ public class OrderAcceptingModels {
         }
 
         System.out.println("===========Acepting order one smalest and recount================================");
+
+
+        System.out.println(acceptedOrders.size());
+
+        for (var accepted : acceptedOrders) {
+            System.out.println(accepted);
+        }
+
         for (var accepted : acceptedOrders) {
             System.out.println(accepted);
 
@@ -474,27 +573,32 @@ public class OrderAcceptingModels {
 
                     System.out.println("NOT STEPS ARE AVAILABLE FOR THIS");
 
-                         addStepsToOrder(order);
+                    addStepsToOrder(order);
 
                 }
             }
 
 
-            orderRepository.save(order);
+                System.out.println("111111111111111111111111111111111111111111111111111111111111111111111");
+                orderRepository.save(order);
+                System.out.println("222222222222222222222222222222222222222222222222222222222222");
+                databaseChecks.calculateMaterialsStock(order.getId());
+                System.out.println("333333333333333333333333333333333333333333333333333333333333");
+                databaseChecks.addReserveFromCreatedOrder(order.getId());
+                System.out.println("44444444444444444444444444444444444444444444");
+                databaseChecks.calculateProductsStock(null, false);
+                System.out.println("54555555555555555555555555555555555555555555555555555");
 
-            databaseChecks.calculateMaterialsStock(order.getId());
-            databaseChecks.addReserveFromCreatedOrder(order.getId());
-            databaseChecks.calculateProductsStock(null, false);
+                logic.addNewNotification("No_picture.png",
+                        String.format("Order [%d]", order.getId()),
+                        "Order was accepted and order status was change to", "Awaiting order",
+                        NotificationTypes.ORDER,
+                        order.getId(),
+                        null,
+                        order.getUser().getId());
 
-            logic.addNewNotification("No_picture.png",
-                    String.format("Order [%d]",order.getId()),
-                    "Order was accepted and order status was change to","Awaiting order",
-                    NotificationTypes.ORDER,
-                    order.getId(),
-                    null,
-                    order.getUser().getId());
 
-        }
+            }
 
 
     }

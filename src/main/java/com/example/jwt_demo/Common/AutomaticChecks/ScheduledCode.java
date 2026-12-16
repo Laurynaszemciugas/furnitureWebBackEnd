@@ -242,9 +242,10 @@ public class ScheduledCode {
     // Timed maximize order thingy
     // ===============================================================
 
-    @Scheduled(cron = "0 */60 * * * MON-FRI")
+    @Scheduled(cron = "0 */30 * * * MON-FRI")
     @Transactional
     public void startTheMaximeOrder(){
+
 
         List<Long> users = userRepository.getIdsOfTheOrderProcessing(OrderProcessing.MAXIMIZE_ORDER.toString());
 
@@ -270,7 +271,7 @@ public class ScheduledCode {
     // ===============================================================
     // Timed recheck if possible to make orders that were marked as lack of supply
     // ===============================================================
-    @Scheduled(cron = "0 */30 * * * *")
+    @Scheduled(cron = "0 */1 * * * *")
     @Transactional
     public void startLackOfSupply(){
 
