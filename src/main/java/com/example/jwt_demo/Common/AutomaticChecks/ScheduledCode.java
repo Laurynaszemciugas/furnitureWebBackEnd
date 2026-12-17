@@ -55,53 +55,13 @@ public class ScheduledCode {
     @Scheduled(cron = "0 */30 * * * MON-FRI")
     @Transactional
     public void productPriceTracker(){
+       logic.productPriceTracker();
+    }
 
-        System.out.println("baaaa");
-
-        List<Product> products = productRepository.findAll();
-
-        if(!products.isEmpty()){
-
-            User user = products.get(0).getUser();
-            logic.addNewNotification("No_picture.png",
-                    "Product price tracker",
-                    "Products prices was saved to the memory",null,
-                    NotificationTypes.SYSTEM,
-                    null,
-                    null,
-                    user.getId());
-
-        for(var s : products){
-
-
-
-            if(s.getMultipleItems()){
-                for(var multi : s.getProductMultiples()){
-                    ProductPriceTracker productPriceTracker = new ProductPriceTracker();
-
-                    productPriceTracker.setProduct(s);
-                    productPriceTracker.setPrice(multi.getPrice());
-                    productPriceTracker.setProductMultiple(multi);
-
-                    productPriceTrackerRepository.save(productPriceTracker);
-                }
-            }
-            else{
-                ProductPriceTracker productPriceTracker = new ProductPriceTracker();
-
-                productPriceTracker.setProduct(s);
-                productPriceTracker.setPrice(s.getPrice());
-                productPriceTracker.setProductMultiple(null);
-
-                productPriceTrackerRepository.save(productPriceTracker);
-
-            }
-
-
-        }
-        }
-
-
+    @Scheduled(cron = "0 */30 * * * MON-FRI")
+    @Transactional
+    public void materialPriceTracker(){
+        logic.materialPriceTracker();
     }
 
 
@@ -109,9 +69,11 @@ public class ScheduledCode {
     // material cost traker and checker
     // ===============================================================
     @SneakyThrows
-    @Scheduled(cron = "0 */60 * * * *")
+    @Scheduled(cron = "0 */1 * * * *")
     @Transactional
     public void materialCostTrakerAndChanger(){
+
+        System.out.println("Test");
 
         List<Materials> materials = materialRepository.getAllUsableMaterials();
 
@@ -208,6 +170,8 @@ public class ScheduledCode {
 
 
                     logic.changeProductMaterialCosts(mat.getId());
+                    logic.productPriceTracker();
+                    logic.materialPriceTracker();
 
                 }
 
@@ -271,7 +235,7 @@ public class ScheduledCode {
     // ===============================================================
     // Timed recheck if possible to make orders that were marked as lack of supply
     // ===============================================================
-    @Scheduled(cron = "0 */1 * * * *")
+    @Scheduled(cron = "0 */30 * * * *")
     @Transactional
     public void startLackOfSupply(){
 

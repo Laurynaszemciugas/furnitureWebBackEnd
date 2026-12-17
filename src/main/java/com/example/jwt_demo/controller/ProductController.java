@@ -274,7 +274,6 @@ public class ProductController {
     public ResponseEntity<ErrorResponse> saveMultipleProducts(@RequestBody Product product) {
 
 
-        System.out.println(product);
 
         CustomUserDetails user = common.getUserData();
         User currentUser = userRepository.findById(user.getId()).orElseThrow();
@@ -306,42 +305,43 @@ public class ProductController {
         cleanProduct.setMultipleItems(true);
 
 
-        cleanProduct.getImages().clear();
-        boolean mainFound = false;
-        for(var s : product.getProductMultiples()){
 
 
-
-            if (s.getImages() != null) {
-                for (var img : s.getImages()) {
-
-
-                    if(img.getImageLogic().equals(ImageLogic.Main)) {
-
-                        ProductImageData image = new ProductImageData();
-                        image.setProduct(cleanProduct);
-
-                        if(mainFound) {
-                            image.setImageLogic(ImageLogic.NonMain);
-                        }
-
-                        else{
-                            image.setImageLogic(ImageLogic.Main);
-                            mainFound = true;
-                        }
-                        img.setProduct(cleanProduct);
-                        try {
-                            image.setImageUrl(convertImages.saveImage(img.getImageData(), img.getImageUrl()));
-                            image.setImageData(null);
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
-                        cleanProduct.getImages().add(image);
-                    }
-                }
-            }
-
-        }
+//        boolean mainFound = false;
+//        for(var s : product.getProductMultiples()){
+//
+//
+//
+//            if (s.getImages() != null) {
+//                for (var img : s.getImages()) {
+//
+//
+//                    if(img.getImageLogic().equals(ImageLogic.Main)) {
+//
+//                        ProductImageData image = new ProductImageData();
+//                        image.setProduct(cleanProduct);
+//
+//                        if(mainFound) {
+//                            image.setImageLogic(ImageLogic.NonMain);
+//                        }
+//
+//                        else{
+//                            image.setImageLogic(ImageLogic.Main);
+//                            mainFound = true;
+//                        }
+//                        img.setProduct(cleanProduct);
+//                        try {
+//                            image.setImageUrl(convertImages.saveImage(img.getImageData(), img.getImageUrl()));
+//                            image.setImageData(null);
+//                        } catch (IOException e) {
+//                            throw new RuntimeException(e);
+//                        }
+//                        cleanProduct.getImages().add(image);
+//                    }
+//                }
+//            }
+//
+//        }
 
 
 
@@ -442,7 +442,10 @@ public class ProductController {
                     img.setProduct(cleanProduct);
                     try {
                         img.setImageUrl(convertImages.saveImage(img.getImageData(), img.getImageUrl()));
+                        img.setProductMultiple(prod);
+                        img.setProduct(cleanProduct);
                         img.setImageData(null);
+                        img.setUser(currentUser);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
@@ -453,7 +456,6 @@ public class ProductController {
             if (s.getMaterials() != null) {
                 for (var incomingMaterial : s.getMaterials()) {
 
-                    // Create a NEW product-material link.
                     ProductMaterials mats = new ProductMaterials();
 
                     mats.setNameForRefrence(
@@ -462,7 +464,7 @@ public class ProductController {
                     mats.setAmountUsed(incomingMaterial.getAmountUsed());
                     mats.setUnitPrice(incomingMaterial.getUnitPrice());
 
-                    // Resolve the actual inventory material by its own ID.
+
 
 
 
@@ -509,6 +511,24 @@ public class ProductController {
     }
 
 
+    @GetMapping("/removeMultivariantProduct/{id}")
+    @Transactional
+    public ResponseEntity<ErrorResponse> removeMultiVariantProduct(@PathVariable Long id){
+
+        CustomUserDetails user = common.getUserData();
+
+        Product multiVariantProduct = productRepository.findById(id).orElseThrow();
+
+        if(!multiVariantProduct.getMultipleItems()){
+            return ResponseEntity.ok(new ErrorResponse("There was an error completing this action", Warnings.ERROR));
+        }
+
+        productRepository.delete(multiVariantProduct);
+
+        return ResponseEntity.ok(new ErrorResponse("Saved product with multiple product variants", Warnings.OK));
+    }
+
+
 
     @PostMapping("/saveEditedMultipleProduct")
     @Transactional
@@ -544,41 +564,6 @@ public class ProductController {
         cleanProduct.getImages().clear();
 
 
-        boolean mainFound = false;
-        for(var s : product.getProductMultiples()){
-
-
-
-            if (s.getImages() != null) {
-                for (var img : s.getImages()) {
-
-
-                    if(img.getImageLogic().equals(ImageLogic.Main)) {
-
-                        ProductImageData image = new ProductImageData();
-                        image.setProduct(cleanProduct);
-
-                        if(mainFound) {
-                            image.setImageLogic(ImageLogic.NonMain);
-                        }
-
-                        else{
-                            image.setImageLogic(ImageLogic.Main);
-                            mainFound = true;
-                        }
-                        img.setProduct(cleanProduct);
-                        try {
-                            image.setImageUrl(convertImages.saveImage(img.getImageData(), img.getImageUrl()));
-                            image.setImageData(null);
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
-                        cleanProduct.getImages().add(image);
-                    }
-                }
-            }
-
-        }
 
 
 
@@ -699,8 +684,9 @@ public class ProductController {
                                 copyImageForSave(incomingImage, currentUser);
 
                         image.setId(null);
-                        image.setProduct(null);
+                        image.setProduct(cleanProduct);
                         image.setProductMultiple(variant);
+                        image.setUser(currentUser);
 
                         variant.getImages().add(image);
                     }

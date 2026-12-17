@@ -39,6 +39,13 @@ public class Logic {
     @Autowired
     MultipleProductRepository multipleProductRepository;
 
+    @Autowired
+    ProductPriceTrackerRepository productPriceTrackerRepository;
+
+    @Autowired
+    MaterialPriceTrackerRepository materialPriceTrackerRepository;
+
+
     public LocalDateTime dateConverter(LocalDate givenDate) {
 
         if (givenDate == null || givenDate.equals(LocalDate.of(1000, 12, 12))) {
@@ -302,6 +309,91 @@ public class Logic {
 
 
 
+        }
+
+
+    }
+
+
+    public void materialPriceTracker(){
+
+        System.out.println("Material price tracker");
+
+
+        List<Materials> materials = materialRepository.findAll();
+
+        if(!materials.isEmpty()) {
+
+            User user = materials.get(0).getUser();
+            addNewNotification("No_picture.png",
+                    "Material price tracker",
+                    "Material prices were saved for tracker",null,
+                    NotificationTypes.SYSTEM,
+                    null,
+                    null,
+                    user.getId());
+
+
+            for (var s : materials){
+
+                MaterialPriceTracker materialPriceTracker = new MaterialPriceTracker();
+                materialPriceTracker.setMaterials(s);
+                materialPriceTracker.setPrice(s.getUnitPrice());
+
+                materialPriceTrackerRepository.save(materialPriceTracker);
+
+            }
+
+        }
+
+
+    }
+
+    public void productPriceTracker(){
+
+        System.out.println("Product price tracker");
+
+        List<Product> products = productRepository.findAllVisibleEnabledProducts();
+
+        if(!products.isEmpty()){
+
+            User user = products.get(0).getUser();
+            addNewNotification("No_picture.png",
+                    "Product price tracker",
+                    "Products prices were saved for tracker",null,
+                    NotificationTypes.SYSTEM,
+                    null,
+                    null,
+                    user.getId());
+
+            for(var s : products){
+
+
+
+                if(s.getMultipleItems()){
+                    for(var multi : s.getProductMultiples()){
+                        ProductPriceTracker productPriceTracker = new ProductPriceTracker();
+
+                        productPriceTracker.setProduct(s);
+                        productPriceTracker.setPrice(multi.getPrice());
+                        productPriceTracker.setProductMultiple(multi);
+
+                        productPriceTrackerRepository.save(productPriceTracker);
+                    }
+                }
+                else{
+                    ProductPriceTracker productPriceTracker = new ProductPriceTracker();
+
+                    productPriceTracker.setProduct(s);
+                    productPriceTracker.setPrice(s.getPrice());
+                    productPriceTracker.setProductMultiple(null);
+
+                    productPriceTrackerRepository.save(productPriceTracker);
+
+                }
+
+
+            }
         }
 
 

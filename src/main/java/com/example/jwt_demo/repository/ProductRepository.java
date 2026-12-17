@@ -26,6 +26,23 @@ public interface ProductRepository extends JpaRepository<Product,Long> {
 
     Optional<Product> findById(Long id);
 
+
+
+    @Query("""
+
+    SELECT p
+    from Product p
+    where p.visibility = 'Visible' and p.status = 'Enabled'
+    
+       
+
+""")
+    List<Product> findAllVisibleEnabledProducts();
+
+
+
+
+
     @Query("""
 SELECT new com.example.jwt_demo.DTOS.Product.ProductFeedModel(
     p.id,

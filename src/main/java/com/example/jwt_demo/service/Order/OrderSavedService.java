@@ -19,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -548,282 +549,151 @@ public class OrderSavedService {
 
 
 
-@SneakyThrows
-public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
+
+    public void modifyModifiedOrderOrderProduct(Orders sameExistingOrder, Orders order) throws IOException {
+
+        //sameExistingOrder order that exists in the database is newly being modifed accoring to new data from order
+        // order is incoming data from frontend not modified in any way by backend just by user
+
+        double totalPrice = 0.0;
+        List<OrderProducts> products = sameExistingOrder.getProductsData();
+
+        for(var s : order.getProductsData()) {
+
+            if(s.getProductMultiple() != null){
+
+                System.out.println("MULTIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII");
 
 
-    double totalPrice = 0.0;
 
-    Orders sameExistingOrder = orderRepository.findById(order.getId()).orElseThrow();
-    Orders nonModified = copyOrder.copyOrder(sameExistingOrder);
+                ProductMultiple productMultiple = multipleProductRepository.findById(s.getProductMultiple().getId()).orElseThrow();
 
-    // order changed statuses logic
-    // =================================
-    OrderStatus newStatus = order.getOrderStatus();
+                Product product = productRepository.findById(productMultiple.getProduct().getId()).orElseThrow(()-> new ValidationException("Product not found", Warnings.ERROR));;
 
-    OrderStatus oldStatus = sameExistingOrder.getOrderStatus();
 
-    String message = "";
-    if(newStatus != oldStatus) {
-        boolean canContinue = true;
-        if(newStatus.equals(OrderStatus.Pending) && oldStatus.equals(OrderStatus.In_Progress)){
-            canContinue = false;
-        }
-        else if(newStatus.equals(OrderStatus.In_Progress) && oldStatus.equals(OrderStatus.Pending)){
-            canContinue = false;
-        }
-
-        boolean used = false;
-
-        if(canContinue) {
-            // retake the reserve and stock
-            if ((newStatus.equals(OrderStatus.Pending) || newStatus.equals(OrderStatus.In_Progress)) && oldStatus.equals(OrderStatus.CANCELLED)) {
-                databaseChecks.addRemoveChangeReserveStock(order.getId(), true, true);
-                message = "Stock was deducted from materials and reserve added";
-                used = true;
-            }
-            // remove the reserve
-            if(!used) {
-                if ((oldStatus.equals(OrderStatus.Pending) || oldStatus.equals(OrderStatus.In_Progress)) && newStatus.equals(OrderStatus.Finished)) {
-
-                    databaseChecks.addRemoveChangeReserveStock(order.getId(), false, false);
-                    message = "Reserve for [" + order.getId() + "] was removed";
-                    used = true;
+                if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
+                    throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
                 }
-            }
-            // remove the reserve and return the material stock back
-            if(!used) {
-                if ((oldStatus.equals(OrderStatus.Pending) || oldStatus.equals(OrderStatus.In_Progress)) && newStatus.equals(OrderStatus.CANCELLED)) {
-                    databaseChecks.addRemoveChangeReserveStock(order.getId(), true, false);
-                    message = "Stock was returned and the reserve was removed";
-                }
-            }
-        }
-    }
-    // =================================
+
+                Long productId = s.getProductMultiple().getId();
+                ProductMultiple existingProduct = multipleProductRepository.findById(productId).orElseThrow();
+
+                totalPrice += existingProduct.getPrice() * s.getAmountOfProduct();
+
+
+                OrderProducts orderProducts = products.stream()
+                        .filter(p -> p.getProductMultiple() != null
+                                && p.getProductMultiple().getId().equals(productId))
+                        .findFirst()
+                        .orElse(null);
 
 
 
-    // check if any products were removed from the order
-    // =================================
-    for (var existingProduct : new ArrayList<>(sameExistingOrder.getProductsData())) {
+                if(orderProducts != null){
 
-
-
-        // multi variant check if was removed
-        if(existingProduct.getProductMultiple() != null && existingProduct.getProduct() != null){
-            System.out.println("MULTIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII");
-
-            Long existingProductId = existingProduct.getProductMultiple().getId();
-
-            boolean stillExists = order.getProductsData().stream()
-                    .anyMatch(newProduct ->
-                            newProduct.getProductMultiple() != null && newProduct.getProductMultiple().getId().equals(existingProductId)
+                    orderProducts.setAmountOfProduct(s.getAmountOfProduct());
+                    orderProducts.setProduct(product);
+                    orderProducts.setCost(
+                            orderAcceptingModels.materialCost(
+                                    productId,
+                                    s.getAmountOfProduct(),
+                                    true
+                            )
                     );
+                }
 
-            if (!stillExists) {
-                existingProduct.setOrder(null);
-                System.out.println("removable objectt multi");
-                System.out.println(existingProduct.getProduct().getProductName());
-                sameExistingOrder.getProductsData().remove(existingProduct);
-            }
-
-        }
-
-
-        // normal product check if was removed
-        if(existingProduct.getProductMultiple() == null && existingProduct.getProduct() != null){
-
-            System.out.println("Non multi");
-            Long existingProductId = existingProduct.getProduct().getId();
-            boolean stillExists;
-            try {
-                stillExists = order.getProductsData().stream()
-                        .anyMatch(newProduct ->
-                                newProduct.getProduct().getId().equals(existingProductId)
-                        );
-            } catch (NullPointerException e) {
-                stillExists = false;
-            }
-            if (!stillExists) {
-                existingProduct.setOrder(null);
-                System.out.println("removable objectt");
-                System.out.println(existingProduct.getProduct().getProductName());
-                sameExistingOrder.getProductsData().remove(existingProduct);
-            }
-
-
-        }
-
-        // custom product remove
-        if(existingProduct.getProductMultiple() == null && existingProduct.getProduct() == null){
-
-            System.out.println("Custom");
-            Long existingProductId = existingProduct.getCustomProduct().getId();
-            boolean stillExists;
-            try {
-                stillExists = order.getProductsData().stream()
-                        .anyMatch(newProduct ->
-                                newProduct.getCustomProduct().getId().equals(existingProductId)
-                        );
-            } catch (NullPointerException e) {
-                stillExists = false;
-            }
-            if (!stillExists) {
-                existingProduct.setOrder(null);
-                System.out.println("removable objectt Custom");
-                System.out.println(existingProduct.getProduct().getProductName());
-                sameExistingOrder.getProductsData().remove(existingProduct);
-            }
-
-        }
-
-
-    }
-    // =================================
-
-
-    // fill orderproducts with data
-    List<OrderProducts> products = sameExistingOrder.getProductsData();
-    for(var s : order.getProductsData()) {
-
-
-
-
-
-
-
-        // multi variant product
-        if(s.getProductMultiple() != null && s.getProduct() != null){
-
-            System.out.println("MULTIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII");
-
-            if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
-                throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
-            }
-
-            ProductMultiple productMultiple = multipleProductRepository.findById(s.getProductMultiple().getId()).orElseThrow();
-            Product product = productRepository.findById(productMultiple.getProduct().getId()).orElseThrow(()-> new ValidationException("Product not found", Warnings.ERROR));
-
-            Long productId = s.getProductMultiple().getId();
-            ProductMultiple existingProduct = multipleProductRepository.findById(productId).orElseThrow();
-
-            totalPrice += existingProduct.getPrice() * s.getAmountOfProduct();
-
-
-            OrderProducts orderProducts = products.stream()
-                    .filter(p -> p.getProductMultiple() != null
-                            && p.getProductMultiple().getId().equals(productId))
-                    .findFirst()
-                    .orElse(null);
-
-
-
-            if(orderProducts != null){
-
-                orderProducts.setAmountOfProduct(s.getAmountOfProduct());
-                orderProducts.setProduct(product);
-                orderProducts.setCost(
-                        orderAcceptingModels.materialCost(
-                                productId,
-                                s.getAmountOfProduct(),
-                                true
-                        )
-                );
-            }
-
-            else{
-                orderProducts = new OrderProducts();
-                orderProducts.setProductMultiple(existingProduct);
-                orderProducts.setProduct(product);
-                orderProducts.setCustomProduct(null);
-                orderProducts.setOrder(sameExistingOrder);
-                orderProducts.setCost(orderAcceptingModels.materialCost(s.getProductMultiple().getId(), s.getAmountOfProduct(),true));
-                orderProducts.setAmountOfProduct(s.getAmountOfProduct());
-                products.add(orderProducts);
-            }
-
-        }
-
-
-
-        // normal product
-        if(s.getProductMultiple() == null && s.getProduct() != null){
-
-            System.out.println("NORMALLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL");
-
-
-            if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
-                throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
-            }
-
-            Long productId = s.getProduct().getId();
-            Product existingProduct = productRepository.findById(productId).orElseThrow();
-
-            totalPrice += existingProduct.getPrice() * s.getAmountOfProduct();
-
-
-            OrderProducts orderProducts = products.stream()
-                    .filter(p -> p.getProduct().getId().equals(productId))
-                    .findFirst()
-                    .orElse(null);
-
-
-            if(orderProducts != null){
-                orderProducts.setAmountOfProduct(s.getAmountOfProduct());
-                orderProducts.setCost(
-                        orderAcceptingModels.materialCost(
-                                productId,
-                                s.getAmountOfProduct(),
-                                false
-                        )
-                );
-            }
-
-            else{
-                orderProducts = new OrderProducts();
-                orderProducts.setProduct(existingProduct);
-                orderProducts.setOrder(sameExistingOrder);
-                orderProducts.setCustomProduct(null);
-                orderProducts.setCost(orderAcceptingModels.materialCost(s.getProduct().getId(), s.getAmountOfProduct(),false));
-                orderProducts.setAmountOfProduct(s.getAmountOfProduct());
-                products.add(orderProducts);
-
+                else{
+                    orderProducts = new OrderProducts();
+                    orderProducts.setProductMultiple(existingProduct);
+                    orderProducts.setProduct(product);
+                    orderProducts.setOrder(sameExistingOrder);
+                    orderProducts.setCost(orderAcceptingModels.materialCost(s.getProductMultiple().getId(), s.getAmountOfProduct(),true));
+                    orderProducts.setAmountOfProduct(s.getAmountOfProduct());
+                    products.add(orderProducts);
+                }
 
             }
 
-        }
+            if(s.getProductMultiple() == null && s.getProduct() != null){
 
-        // custom product
-        if(s.getProductMultiple() == null && s.getProduct() == null){
+                System.out.println("NORMALLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL");
 
-            System.out.println("CUSTOMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM");
+                if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
+                    throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
+                }
+
+                Long productId = s.getProduct().getId();
+                Product existingProduct = productRepository.findById(productId).orElseThrow();
+
+                totalPrice += existingProduct.getPrice() * s.getAmountOfProduct();
 
 
-            if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
-                throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
+                OrderProducts orderProducts = products.stream()
+                        .filter(p -> p.getProduct().getId().equals(productId))
+                        .findFirst()
+                        .orElse(null);
+
+
+                if(orderProducts != null){
+                    orderProducts.setAmountOfProduct(s.getAmountOfProduct());
+                    orderProducts.setCost(
+                            orderAcceptingModels.materialCost(
+                                    productId,
+                                    s.getAmountOfProduct(),
+                                    false
+                            )
+                    );
+                }
+
+                else{
+                    orderProducts = new OrderProducts();
+                    orderProducts.setProduct(existingProduct);
+                    orderProducts.setOrder(sameExistingOrder);
+                    orderProducts.setCost(orderAcceptingModels.materialCost(s.getProduct().getId(), s.getAmountOfProduct(),false));
+                    orderProducts.setAmountOfProduct(s.getAmountOfProduct());
+                    products.add(orderProducts);
+
+
+                }
+
             }
 
-            totalPrice += s.getCustomProduct().getPrice() * s.getAmountOfProduct();
+            if(s.getCustomProduct() != null){
+
+                System.out.println("CUSTOMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM");
 
 
-            OrderProducts orderProducts = products.stream()
-                    .filter(p -> p.getCustomProduct().getId().equals(s.getCustomProduct().getId()))
-                    .findFirst()
-                    .orElse(null);
+                if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
+                    throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
+                }
+
+                System.out.println("nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn");
+                CustomProduct customProduct = s.getCustomProduct();
+                System.out.println(customProduct.getProductName());
+
+                if (customProduct == null) {
+                    throw new ValidationException("Custom product is missing", Warnings.ERROR);
+                }
+
+                totalPrice += customProduct.getPrice() * s.getAmountOfProduct();
 
 
-            if(orderProducts != null){
-                orderProducts.setAmountOfProduct(s.getAmountOfProduct());
-                orderProducts.setCost(
-                        s.getAmountOfProduct() * s.getCustomProduct().getPrice()
-                );
-            }
+                OrderProducts orderProducts = products.stream()
+                        .filter(p -> p.getCustomProduct() != null
+                                && p.getCustomProduct().getUuid().equals(
+                                s.getCustomProduct().getUuid()
+                        ))
+                        .findFirst()
+                        .orElse(null);
 
-            else{
 
-                CustomProduct customProduct = new CustomProduct();
-                customProduct.setUser(order.getUser());
+                if (orderProducts == null) {
+                    orderProducts = new OrderProducts();
+                    orderProducts.setOrder(sameExistingOrder);
+                    products.add(orderProducts);
+                }
+
+                customProduct.setUser(sameExistingOrder.getUser());
 
                 // Set CustomProduct reference on images
                 if (customProduct.getImages() != null) {
@@ -843,16 +713,85 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
                     }
                 }
 
+
+
+
+
                 // Set CustomProduct reference on finish steps
+                    if (customProduct.getProductFinishSteps() != null) {
+                        for (ProductFinishSteps step : customProduct.getProductFinishSteps()) {
+
+
+                            if(step.getId() != null){
+
+                                CustomProduct existingCustomProduct = customProductRepository.findById(customProduct.getId()).orElseThrow();
+
+                                ProductFinishSteps existingStep =
+                                        existingCustomProduct.getProductFinishSteps()
+                                                .stream()
+                                                .filter(oldStep ->
+                                                        oldStep.getId().equals(step.getId()))
+                                                .findFirst()
+                                                .orElse(null);
+
+
+                            }
+                            step.setCustomProduct(customProduct);
+                        }
+                    }
+
+
+                // set uuid to the steps
+                // Preserve existing finish step UUIDs
                 if (customProduct.getProductFinishSteps() != null) {
-                    for (ProductFinishSteps step : customProduct.getProductFinishSteps()) {
-                        step.setCustomProduct(customProduct);
+
+
+                    // Custom product exists
+                    if (customProduct.getId() != null) {
+
+                        CustomProduct existingCustomProduct = customProductRepository.findById(customProduct.getId()).orElseThrow();
+
+                        for (var newStep : customProduct.getProductFinishSteps()) {
+
+                            newStep.setCustomProduct(customProduct);
+
+                            if (newStep.getId() != null) {
+
+                                ProductFinishSteps existingStep =
+                                        existingCustomProduct.getProductFinishSteps()
+                                                .stream()
+                                                .filter(oldStep ->
+                                                        oldStep.getId().equals(newStep.getId()))
+                                                .findFirst()
+                                                .orElse(null);
+
+                                if (existingStep != null) {
+                                    newStep.setUuId(existingStep.getUuId());
+                                }
+                            }
+
+                            // Generate UUID only for genuinely new steps
+                            if (newStep.getUuId() == null) {
+                                newStep.setUuId(UUID.randomUUID().toString());
+                            }
+                        }
+                    }
+                    else {
+                        for (var step : customProduct.getProductFinishSteps()) {
+                            step.setCustomProduct(customProduct);
+
+                            if (step.getUuId() == null) {
+                                step.setUuId(UUID.randomUUID().toString());
+                            }
+                        }
                     }
                 }
 
                 customProduct = customProductRepository.save(customProduct);
 
 
+
+                // Set OrderProducts
                 orderProducts.setCustomProduct(customProduct);
                 orderProducts.setProduct(null);
                 orderProducts.setProductMultiple(null);
@@ -862,19 +801,14 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
 
 
 
-
             }
+
+
         }
 
 
     }
 
-
-
-
-
-
-}
 
 
 
@@ -1044,12 +978,12 @@ public void saveModifiedOrderr(Orders order, CustomUserDetails userDetails){
 
                 System.out.println("MULTIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII");
 
-                Product product = null;
 
 
                 ProductMultiple productMultiple = multipleProductRepository.findById(s.getProductMultiple().getId()).orElseThrow();
 
-                product = productRepository.findById(productMultiple.getProduct().getId()).orElseThrow(()-> new ValidationException("Product not found", Warnings.ERROR));
+                Product product = productRepository.findById(productMultiple.getProduct().getId()).orElseThrow(()-> new ValidationException("Product not found", Warnings.ERROR));;
+
 
                 if (s.getAmountOfProduct() <= 0 || s.getAmountOfProduct() >= 100) {
                     throw  new ValidationException("Product quantity can only be from 1 to 99", Warnings.ERROR);
