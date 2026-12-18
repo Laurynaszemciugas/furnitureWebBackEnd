@@ -4,6 +4,7 @@ package com.example.jwt_demo.controller;
 import com.example.jwt_demo.Common.*;
 import com.example.jwt_demo.DTOS.Client.*;
 import com.example.jwt_demo.DTOS.Common.GraphDataLongValue;
+import com.example.jwt_demo.DTOS.Common.GraphDataStringValue;
 import com.example.jwt_demo.DTOS.Common.MiniStatHolder;
 import com.example.jwt_demo.DTOS.Common.ReportMiniStatHolder;
 import com.example.jwt_demo.DTOS.Order.OrderAddProducts;
@@ -1263,26 +1264,26 @@ public class ProductController {
                                 ? Category.valueOf(row[2].toString())
                                 : null,
                         Boolean.TRUE.equals(row[3]),
-                        null,
-                        (String) row[4],
-                        row[5],
+                        row[4],
+                        (String) row[5],
                         row[6],
                         row[7],
                         row[8],
-                        row[9] != null
-                                ? ((Number) row[9]).doubleValue()
-                                : null,
+                        row[9],
                         row[10] != null
-                                ? ((Number) row[10]).longValue()
+                                ? ((Number) row[10]).doubleValue()
                                 : null,
-                        (String) row[11],
-                        row[12] != null
-                                ? ((Number) row[12]).doubleValue()
-                                : 0.0,
+                        row[11] != null
+                                ? ((Number) row[11]).longValue()
+                                : null,
+                        (String) row[12],
                         row[13] != null
-                                ? ((Number) row[13]).longValue()
+                                ? ((Number) row[13]).doubleValue()
+                                : 0.0,
+                        row[14] != null
+                                ? ((Number) row[14]).longValue()
                                 : 0L,
-                        row[14] != null && ((Number) row[14]).intValue() == 1
+                        row[15] != null && ((Number) row[15]).intValue() == 1
                 ))
                 .toList();
     }
@@ -1330,6 +1331,33 @@ public class ProductController {
         return colorsNormal;
     }
 
+
+    @GetMapping("/getProductPriceTrackerInfo/{type}/{prodId}/{multiId}")
+    public List<GraphDataStringValue> getProductPrice(
+            @PathVariable PriceGraphType type,
+            @PathVariable Long prodId,
+            @PathVariable Long multiId) {
+
+        Long resolvedMultiId = (multiId == null || multiId == -99L) ? null : multiId;
+
+        List<Object[]> results = switch (type) {
+            case CURRENT_YEAR_RECORDED_PRICES ->
+                    productRepository.getCurrentYearRecordedPrices(prodId, resolvedMultiId);
+
+            case CURRENT_YEAR_DAILY_PRICES ->
+                    productRepository.getCurrentYearDailyPrices(prodId, resolvedMultiId);
+
+            case ALL_YEARS_MIN_AVG_MAX ->
+                    productRepository.getAllYearsMinAvgMax(prodId, resolvedMultiId);
+        };
+
+        return results.stream()
+                .map(r -> new GraphDataStringValue(
+                        String.valueOf(r[0]),
+                        ((Number) r[1]).doubleValue()
+                ))
+                .toList();
+    }
 
 
 

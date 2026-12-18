@@ -1,7 +1,9 @@
 package com.example.jwt_demo.repository;
 
 import com.example.jwt_demo.DTOS.Client.ClientCategorys;
+import com.example.jwt_demo.DTOS.Common.GraphDataDateValue;
 import com.example.jwt_demo.DTOS.Common.GraphDataLongValue;
+import com.example.jwt_demo.DTOS.Common.GraphDataStringValue;
 import com.example.jwt_demo.DTOS.Common.MiniStatHolder;
 import com.example.jwt_demo.DTOS.Order.OrderAddProducts;
 import com.example.jwt_demo.DTOS.Product.ProductLowStockList;
@@ -593,75 +595,75 @@ GROUP BY
 
 
     @Query(value = """
-        SELECT
-            p.id AS id,
-            p.product_name AS productName,
-            p.category AS category,
-            p.multiple_items AS multiVariants,
+SELECT
+    p.id,
+    p.product_name,
+    p.category,
+    p.multiple_items,
+    
+    
+        (
+        SELECT GROUP_CONCAT(pm.id ORDER BY pm.id)
+        FROM product_multiple pm
+        WHERE pm.status = 'Enabled'
+    ) AS multiVariantIds,
+    
 
-            CASE
-                WHEN p.multiple_items = FALSE THEN (
-                    SELECT pid2.image_url
-                    FROM bpfurniture.product_image_data pid2
-                    WHERE pid2.product_id = p.id
-                      AND pid2.image_logic = 'Main'
-                    LIMIT 1
-                )
-                ELSE NULL
-            END AS nonMultiVariantImage,
+    (
+        SELECT pid.image_url
+        FROM product_image_data pid
+        WHERE pid.product_id = p.id
+          AND pid.image_logic = 'Main'
+        LIMIT 1
+    ) AS nonMultiVariantImage,
 
-            CASE
-                WHEN p.multiple_items = TRUE
-                THEN GROUP_CONCAT(DISTINCT pid.image_url SEPARATOR ',')
-                ELSE NULL
-            END AS multiVariantImages,
+    (
+        SELECT GROUP_CONCAT(pid.image_url ORDER BY pm.id)
+        FROM product_multiple pm
+        JOIN product_image_data pid
+            ON pid.product_multiple_id = pm.id
+           AND pid.image_logic = 'Main'
+        WHERE pm.product_id = p.id
+          AND pm.status = 'Enabled'
+    ) AS multiVariantImages,
 
-            CASE
-                WHEN p.multiple_items = TRUE
-                THEN GROUP_CONCAT(DISTINCT pm.price SEPARATOR ',')
-                ELSE NULL
-            END AS multiVariantPrices,
+    (
+        SELECT GROUP_CONCAT(pm.price ORDER BY pm.id)
+        FROM product_multiple pm
+        WHERE pm.product_id = p.id
+          AND pm.status = 'Enabled'
+    ) AS multiVariantPrices,
 
-            CASE
-                WHEN p.multiple_items = TRUE
-                THEN GROUP_CONCAT(DISTINCT pm.discount SEPARATOR ',')
-                ELSE NULL
-            END AS multiVariantDiscounts,
-                        
-            CASE
-                WHEN p.multiple_items = TRUE
-                THEN GROUP_CONCAT(DISTINCT pm.color SEPARATOR ',')
-                ELSE NULL
-            END AS multiVariantDiscounts,            
+    (
+        SELECT GROUP_CONCAT(pm.discount ORDER BY pm.id)
+        FROM product_multiple pm
+        WHERE pm.product_id = p.id
+          AND pm.status = 'Enabled'
+    ) AS multiVariantDiscounts,
 
-            CASE
-                WHEN p.multiple_items = FALSE THEN p.price
-                ELSE NULL
-            END AS normalProductPrice,
+    (
+        SELECT GROUP_CONCAT(pm.color ORDER BY pm.id)
+        FROM product_multiple pm
+        WHERE pm.product_id = p.id
+          AND pm.status = 'Enabled'
+    ) AS multiVariantColors,
 
-            CASE
-                WHEN p.multiple_items = FALSE THEN p.discount
-                ELSE NULL
-            END AS normalProductDiscount,
-            
-            CASE
-                WHEN p.multiple_items = FALSE THEN p.color
-                ELSE NULL
-            END AS normalProductDiscount,
-                        
-                        
-                          (
-                            SELECT avg(pc.review)
-                            FROM product_comments pc
-                            WHERE pc.product_id = p.id
-                        ) AS amountOfReviews,
-            
-                        (
-                            SELECT COUNT(pc.review)
-                            FROM product_comments pc
-                            WHERE pc.product_id = p.id
-                        ) AS amountOfReviews,
-                        
+    p.price,
+    p.discount,
+    p.color,
+
+
+                            (
+                                SELECT avg(pc.review)
+                                FROM product_comments pc
+                                WHERE pc.product_id = p.id
+                            ),
+(
+    SELECT COUNT(pc.review)
+    FROM product_comments pc
+    WHERE pc.product_id = p.id
+) AS amountOfReviews,
+
         CASE
             WHEN p.multiple_items = FALSE THEN
                 p.created >= NOW() - INTERVAL 10 DAY
@@ -674,30 +676,26 @@ GROUP BY
                       AND pm2.created >= NOW() - INTERVAL 10 DAY
                 )
         END AS isNew
-            
 
-        FROM bpfurniture.products p
+FROM products p
 
-        LEFT JOIN bpfurniture.product_multiple pm
-            ON pm.product_id = p.id
+WHERE
 
-        LEFT JOIN bpfurniture.product_image_data pid
-            ON pid.product_id = p.id
-                        
-        WHERE p.category = :category and not p.id = :ignore
+    /* STATUS FILTER - Ensure parent product is Enabled */
+    p.status = 'Enabled'
 
-        GROUP BY
-            p.id,
-            p.product_name,
-            p.category,
-            p.multiple_items,
-            p.price,
-            p.discount
-                        
-            ORDER BY RAND()
+    
+    and p.category = :category and not p.id = :ignore
+    
+    ORDER BY RAND()
                         
         """, nativeQuery = true)
     List<Object[]> findProductsClientsWithCategory(String category,Long ignore, Pageable pageable);
+
+
+
+
+
 
     @Query("""
        
@@ -1533,6 +1531,73 @@ FROM products p
     );
 
 
+    // All individual recorded prices for the current year (chronological)
+    @Query(value = """
+    SELECT
+        DATE_FORMAT(created, '%Y-%m-%d %H:%i') AS dateLabel,
+        price AS value
+    FROM product_price_tracker
+    WHERE YEAR(created) = YEAR(CURRENT_DATE)
+      AND product_id = :prodId
+      AND ((:multiId IS NULL AND product_multiple_id IS NULL) OR product_multiple_id = :multiId)
+    ORDER BY created ASC
+    """, nativeQuery = true)
+    List<Object[]> getCurrentYearRecordedPrices(@Param("prodId") Long prodId, @Param("multiId") Long multiId);
+
+
+    // Daily recorded price points across the current year (last recorded price per day)
+    @Query(value = """
+    SELECT
+        DATE_FORMAT(t.created, '%Y-%m-%d') AS dateLabel,
+        t.price AS value
+    FROM product_price_tracker t
+    INNER JOIN (
+        SELECT
+            DATE(created) AS day_date,
+            MAX(created) AS max_created
+        FROM product_price_tracker
+        WHERE YEAR(created) = YEAR(CURRENT_DATE)
+          AND product_id = :prodId
+          AND ((:multiId IS NULL AND product_multiple_id IS NULL) OR product_multiple_id = :multiId)
+        GROUP BY DATE(created)
+    ) latest
+        ON DATE(t.created) = latest.day_date
+       AND t.created = latest.max_created
+    WHERE YEAR(t.created) = YEAR(CURRENT_DATE)
+      AND t.product_id = :prodId
+      AND ((:multiId IS NULL AND t.product_multiple_id IS NULL) OR t.product_multiple_id = :multiId)
+    ORDER BY t.created ASC
+    """, nativeQuery = true)
+    List<Object[]> getCurrentYearDailyPrices(@Param("prodId") Long prodId, @Param("multiId") Long multiId);
+
+
+    // Whole-year Min, Avg, and Max grouped by year across all years
+    @Query(value = """
+    SELECT
+        CAST(yr AS CHAR) AS dateLabel,
+        MIN(price) AS minPrice,
+        AVG(price) AS avgPrice,
+        MAX(price) AS maxPrice
+    FROM (
+        SELECT
+            YEAR(created) AS yr,
+            price
+        FROM product_price_tracker
+        WHERE product_id = :prodId
+          AND ((:multiId IS NULL AND product_multiple_id IS NULL) OR product_multiple_id = :multiId)
+    ) AS yearly_rows
+    GROUP BY yr
+    ORDER BY yr ASC
+    """, nativeQuery = true)
+    List<Object[]> getAllYearsMinAvgMax(@Param("prodId") Long prodId, @Param("multiId") Long multiId);
+
+
+
+
 
 
 }
+
+
+
+

@@ -69,7 +69,7 @@ public class ScheduledCode {
     // material cost traker and checker
     // ===============================================================
     @SneakyThrows
-    @Scheduled(cron = "0 */1 * * * *")
+    @Scheduled(cron = "0 */60 * * * *")
     @Transactional
     public void materialCostTrakerAndChanger(){
 

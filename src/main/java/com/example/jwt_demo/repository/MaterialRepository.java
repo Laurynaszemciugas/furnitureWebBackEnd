@@ -573,4 +573,61 @@ GROUP BY
     );
 
 
+    // All individual recorded prices for the current year (chronological)
+    @Query(value = """
+    SELECT
+        DATE_FORMAT(created, '%Y-%m-%d %H:%i') AS dateLabel,
+        price AS value
+    FROM material_price_tracker
+    WHERE YEAR(created) = YEAR(CURRENT_DATE) and materials_id = :id
+    ORDER BY created ASC
+    """, nativeQuery = true)
+    List<Object[]> getCurrentYearRecordedPrices(Long id);
+
+
+    // Daily recorded price points across the current year (latest recorded price per day)
+    @Query(value = """
+    SELECT
+        DATE_FORMAT(t.created, '%Y-%m-%d') AS dateLabel,
+        t.price AS value
+    FROM material_price_tracker t
+    INNER JOIN (
+        SELECT
+            DATE(created) AS day_date,
+            MAX(created) AS max_created
+        FROM material_price_tracker
+        WHERE YEAR(created) = YEAR(CURRENT_DATE)
+        GROUP BY DATE(created)
+    ) latest
+        ON DATE(t.created) = latest.day_date
+       AND t.created = latest.max_created
+    WHERE YEAR(t.created) = YEAR(CURRENT_DATE) and t.materials_id = :id
+    ORDER BY t.created ASC
+    """, nativeQuery = true)
+    List<Object[]> getCurrentYearDailyPrices(Long id);
+
+
+    // Whole-year Min, Avg, and Max grouped by year across all years
+    @Query(value = """
+    SELECT
+        CAST(yr AS CHAR) AS dateLabel,
+        MIN(price) AS minPrice,
+        AVG(price) AS avgPrice,
+        MAX(price) AS maxPrice
+    FROM (
+        SELECT
+            YEAR(created) AS yr,
+            price
+        FROM material_price_tracker
+            where materials_id = :id
+    ) AS yearly_rows
+        
+    GROUP BY yr
+    ORDER BY yr ASC
+    """, nativeQuery = true)
+    List<Object[]> getAllYearsMinAvgMax(Long id);
+
+
+
+
 }

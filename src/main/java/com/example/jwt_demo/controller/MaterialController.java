@@ -2,6 +2,7 @@ package com.example.jwt_demo.controller;
 
 import com.example.jwt_demo.Common.*;
 import com.example.jwt_demo.DTOS.Common.GraphDataDateValue;
+import com.example.jwt_demo.DTOS.Common.GraphDataStringValue;
 import com.example.jwt_demo.DTOS.Common.MiniStatHolder;
 import com.example.jwt_demo.DTOS.Common.ReportMiniStatHolder;
 import com.example.jwt_demo.DTOS.DashBoard.DashBoardMaterialStock;
@@ -726,6 +727,31 @@ public class MaterialController {
 
 
 
+    @GetMapping("/getMaterialPriceTrackerInfo/{type}/{id}")
+    public List<GraphDataStringValue> getMaterialPriceTrackerInfo(
+            @PathVariable PriceGraphType type, @PathVariable Long id) {
+
+        List<Object[]> results = switch (type) {
+
+            case CURRENT_YEAR_RECORDED_PRICES ->
+                    materialRepository.getCurrentYearRecordedPrices(id);
+
+            case CURRENT_YEAR_DAILY_PRICES ->
+                    materialRepository.getCurrentYearDailyPrices(id);
+
+            case ALL_YEARS_MIN_AVG_MAX ->
+                    materialRepository.getAllYearsMinAvgMax(id);
+
+
+        };
+
+        return results.stream()
+                .map(r -> new GraphDataStringValue(
+                        String.valueOf(r[0]),
+                        ((Number) r[1]).doubleValue()
+                ))
+                .toList();
+    }
 
 
 
