@@ -4,6 +4,7 @@ import com.example.jwt_demo.Common.Annotations.RequiredField;
 import com.example.jwt_demo.Entity.ProductJoin.ProductFinishSteps;
 import com.example.jwt_demo.Entity.ProductJoin.ProductMaterials;
 import com.example.jwt_demo.Enums.MaterialType;
+import com.example.jwt_demo.Enums.Stock;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -41,6 +42,10 @@ public class CustomProduct {
 
     private Double price;
 
+    @Enumerated(EnumType.STRING)
+    private Stock stock;
+    private Long stockQuantity;
+    private Long lowStockThreshold;
 
     @OneToMany(mappedBy = "customProduct",cascade = CascadeType.ALL, fetch = FetchType.LAZY , orphanRemoval = true)
     private List<ProductImageData> images = new ArrayList<>();

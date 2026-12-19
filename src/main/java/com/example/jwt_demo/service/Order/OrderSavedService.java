@@ -1085,6 +1085,11 @@ public class OrderSavedService {
                 CustomProduct customProduct = s.getCustomProduct();
                 System.out.println(customProduct.getProductName());
 
+
+                if(customProduct.getId() != null){
+                    System.out.println("CUSTOM PRODUCT EXISTS");
+                }
+
                 if (customProduct == null) {
                     throw new ValidationException("Custom product is missing", Warnings.ERROR);
                 }

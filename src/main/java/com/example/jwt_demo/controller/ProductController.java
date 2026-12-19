@@ -22,6 +22,7 @@ import com.example.jwt_demo.FilterDTO.Prodcut.ProductFilterHolder;
 import com.example.jwt_demo.GlobalExseptions.Exseptions.ValidationException;
 import com.example.jwt_demo.repository.*;
 import com.example.jwt_demo.security.CustomUserDetails;
+import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -81,6 +82,9 @@ public class ProductController {
 
     @Autowired
     UserFavoriteProductsRepository userFavoriteProductsRepository;
+
+    @Autowired
+    CustomProductRepository customProductRepository;
 
 
 
@@ -1716,6 +1720,70 @@ public class ProductController {
 
         return ResponseEntity.ok(new ErrorResponse("All whitelisted products where cleared", Warnings.OK));
     }
+
+    @SneakyThrows
+    @PostMapping("/addNewCustomProduct")
+    public ResponseEntity<ErrorResponse> addNewCustomProduct(@RequestBody CustomProduct newCustomProduct) {
+
+        CustomUserDetails user = common.getUserData();
+
+        User existingUser = userRepository.findById(user.getId()).orElseThrow();
+
+        CustomProduct customProduct = new CustomProduct();
+        customProduct.setUuid(UUID.randomUUID().toString());
+        customProduct.setColor(newCustomProduct.getColor());
+        customProduct.setMaterialType(newCustomProduct.getMaterialType());
+        customProduct.setProductName(newCustomProduct.getProductName());
+        customProduct.setProductDescription(newCustomProduct.getProductDescription());
+        customProduct.setNotes(newCustomProduct.getNotes());
+        customProduct.setWidth(newCustomProduct.getWidth());
+        customProduct.setHeight(newCustomProduct.getHeight());
+        customProduct.setDepth(newCustomProduct.getDepth());
+        customProduct.setPrice(newCustomProduct.getPrice());
+
+        customProduct.setUser(existingUser);
+
+        // Set CustomProduct reference on images
+        if (customProduct.getImages() != null) {
+            for (ProductImageData image : newCustomProduct.getImages()) {
+                image.setCustomProduct(customProduct);
+                image.setImageUrl(convertImages.saveImage(image.getImageData(),image.getImageUrl()));
+                image.setImageData(null);
+                image.setUser(existingUser);
+            }
+        }
+
+        // Set CustomProduct reference on materials
+        if (customProduct.getMaterials() != null) {
+            for (var material : newCustomProduct.getMaterials()) {
+                material.setCustomProduct(customProduct);
+                material.setUser(existingUser);
+            }
+        }
+
+
+        // Set CustomProduct reference on finish steps
+        if (customProduct.getProductFinishSteps() != null) {
+            for (ProductFinishSteps step : newCustomProduct.getProductFinishSteps()) {
+                step.setCustomProduct(customProduct);
+                step.setUuId(UUID.randomUUID().toString());
+
+            }
+        }
+
+        customProduct.setImages(newCustomProduct.getImages());
+        customProduct.setMaterials(newCustomProduct.getMaterials());
+        customProduct.setProductFinishSteps(newCustomProduct.getProductFinishSteps());
+
+
+        customProductRepository.save(customProduct);
+
+
+
+        return ResponseEntity.ok(new ErrorResponse("New custom product was created", Warnings.OK));
+    }
+
+
 
 
 
