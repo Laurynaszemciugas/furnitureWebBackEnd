@@ -1093,12 +1093,16 @@ public class ProductController {
 
     }
 
-    @GetMapping("/getAllProductsAccordingToTheUser")
-    public ResponseEntity<List<Product>> getAllProductsAccordingToTheUser(){
+    @GetMapping("/getAllProductsAccordingToTheUser/{prompt}")
+    public ResponseEntity<List<Product>> getAllProductsAccordingToTheUser(@PathVariable String prompt){
 
         CustomUserDetails user = common.getUserData();
 
-        return ResponseEntity.ok(productRepository.getProductsAccordingToUserId(user.getId()));
+        if(prompt.equals("All")){
+            prompt = null;
+        }
+
+        return ResponseEntity.ok(productRepository.getProductsBriefDataNotSoBrief(user.getId(),prompt,PageRequest.of(0,10)));
 
     }
 

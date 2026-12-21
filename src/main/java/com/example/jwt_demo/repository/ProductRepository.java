@@ -296,6 +296,23 @@ WHERE p.user.id = :userid
 """)
     List<Product> getProductsAccordingToUserId(@Param("userId") Long userId);
 
+    @Query("""
+    SELECT p
+    FROM Product p
+    WHERE p.user.id = :userId and p.visibility = 'Visible' and p.status = 'Enabled'
+    AND (
+        :prompt IS NULL
+        OR LOWER(p.productName) LIKE LOWER(CONCAT('%', :prompt, '%'))
+        OR CAST(p.price AS string) LIKE CONCAT('%', :prompt, '%')
+    )
+""")
+    List<Product> getProductsBriefDataNotSoBrief(
+            @Param("userId") Long userId,
+            @Param("prompt") String prompt,
+            Pageable pageable
+    );
+
+
 
     @Query("""
 

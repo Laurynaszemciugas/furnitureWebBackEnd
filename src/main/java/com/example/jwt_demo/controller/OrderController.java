@@ -341,7 +341,8 @@ public class OrderController {
 
         filter = providedDataChecker.defaultValueChecker(filter, EmployeeAvailableOrderFilter.class);
 
-        return ResponseEntity.ok(orderRepository.findOrdersForEmployeeLimited(employee,
+        return ResponseEntity.ok(orderRepository.findOrdersForEmployeeLimited(
+                employee,
                 filter.getPromt(),
                 filter.getOrderStatus(),
                 filter.getPriority(),

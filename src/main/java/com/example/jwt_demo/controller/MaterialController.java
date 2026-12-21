@@ -644,12 +644,16 @@ public class MaterialController {
 
     }
 
-    @GetMapping("/getAllAvailableMaterials")
-    public ResponseEntity<List<MaterialInfo>> getProductPerformanceReport(){
+    @GetMapping("/getAllAvailableMaterials/{prompt}")
+    public ResponseEntity<List<MaterialInfo>> getProductPerformanceReport(@PathVariable String prompt){
 
         CustomUserDetails user = common.getUserData();
 
-        return ResponseEntity.ok(materialRepository.getMaterialInfo(user.getId()));
+        if(prompt.equals("All")){
+            prompt = null;
+        }
+
+        return ResponseEntity.ok(materialRepository.getMaterialInfo(user.getId(),prompt));
     }
 
     @GetMapping("/getMaterialInfoAccordingToId/{id}/{productId}")

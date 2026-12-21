@@ -352,26 +352,31 @@ SELECT new com.example.jwt_demo.DTOS.Material.MaterialInfo(
 )
 FROM Materials m
 
-
-
 LEFT JOIN images mid
     ON mid.materials.id = m.id
     AND mid.imageLogic = 'Main'
+
 LEFT JOIN ProductMaterials pm
     ON pm.materials.id = m.id
-    
-    where m.user.id = :id
-    
+
+WHERE m.user.id = :id
+AND (
+    :prompt IS NULL
+    OR LOWER(m.materialName) LIKE LOWER(CONCAT('%', :prompt, '%'))
+    OR CAST(m.unitPrice AS string) LIKE CONCAT('%', :prompt, '%')
+)
+
 GROUP BY
     m.id,
     mid.imageUrl,
     m.materialName,
     m.unitPrice,
     m.inStock
-    
-    
 """)
-    List<MaterialInfo> getMaterialInfo(Long id);
+    List<MaterialInfo> getMaterialInfo(
+            Long id,
+            String prompt
+    );
 
 
     @Query("""

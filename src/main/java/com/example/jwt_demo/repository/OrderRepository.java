@@ -653,10 +653,10 @@ GROUP BY o.id, o.orderStatus, o.created, o.estimatedDueDate, o.totalPrice
     FROM Orders o
     JOIN o.employees currentEmployee
     JOIN o.employees allEmployees
-    JOIN o.productsData op
+    LEFT JOIN o.productsData op
 
     JOIN allEmployees.employee allE
-    JOIN op.product p
+    LEFT JOIN op.product p
     LEFT JOIN p.images i
 
     WHERE currentEmployee.employee.id = :employeeId
