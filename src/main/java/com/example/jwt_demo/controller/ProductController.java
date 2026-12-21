@@ -1102,6 +1102,15 @@ public class ProductController {
 
     }
 
+    @GetMapping("/getAllCustomProductsAccordingToTheUser")
+    public ResponseEntity<List<CustomProduct>> getAllCustomProductsAccordingToTheUser(){
+
+        CustomUserDetails user = common.getUserData();
+
+        return ResponseEntity.ok(productRepository.getCustomProductsAccordingToUserId(user.getId()));
+
+    }
+
 
     @GetMapping("/getExistingData/{id}")
     public ResponseEntity<List<OrderAddProducts>> getAllCurrentProducts(@PathVariable Long id){
@@ -1777,6 +1786,8 @@ public class ProductController {
 
 
         customProductRepository.save(customProduct);
+
+        databaseChecks.calculateProductsStock(user.getId(),false);
 
 
 

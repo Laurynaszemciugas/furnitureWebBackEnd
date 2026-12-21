@@ -50,6 +50,8 @@ public class DatabaseChecks {
     @Autowired
     OrderStepsToCompleteRepository orderStepsToCompleteRepository;
 
+    @Autowired
+    CustomProductRepository customProductRepository;
 
     @Autowired
     GmailHTML gmailHTML;
@@ -312,7 +314,100 @@ public class DatabaseChecks {
 
         }
 
+        // calculate custom product stocks
+        for (var s : user) {
 
+            List<CustomProduct> customProducts = productRepository.getCustomProductsAccordingToUserId(s.getId());
+
+
+            for(var prods : customProducts){
+
+                String limitingMaterial = null;
+                Long lowestAmountToMake = 0L;
+
+
+                if(prods.getMaterials().isEmpty()){
+                    prods.setStock(Stock.No_Stock);
+                    prods.setStockQuantity(0L);
+                    customProductRepository.save(prods);
+                    continue;
+                }
+
+
+                for (var matStats : prods.getMaterials()) {
+
+                    if (prods.getMaterials().isEmpty()) {
+                        continue;
+                    }
+
+
+
+
+                    Long amountUsed = matStats.getAmountUsed();
+                    Long materialStock = matStats.getMaterials().getInStock();
+                    String materialName = matStats.getMaterials().getMaterialName();
+
+                    System.out.println("Material stock " + materialStock);
+
+                    System.out.println("amount used " + amountUsed);
+
+                    Long canProduce = materialStock / amountUsed;
+
+                    stockWas = matStats.getMaterials().getInStock();
+                    stockNew = Math.abs(stockWas - amountUsed);
+
+
+
+
+
+                    if (limitingMaterial == null && lowestAmountToMake == 0) {
+                        lowestAmountToMake = canProduce;
+                        limitingMaterial = materialName;
+                    }
+
+                    if (canProduce <= lowestAmountToMake) {
+                        lowestAmountToMake = canProduce;
+                        limitingMaterial = materialName;
+                    }
+
+                }
+
+
+                Long lowThreshold = prods.getLowStockThreshold();
+                if(lowThreshold == null){
+                    lowThreshold = 1L;
+                    prods.setLowStockThreshold(1L);
+                }
+
+                if (lowestAmountToMake > lowThreshold) {
+                    prods.setStock(Stock.In_Stock);
+                }
+                if (lowestAmountToMake <= lowThreshold) {
+                    prods.setStock(Stock.Low_Stock);
+                }
+                if (lowestAmountToMake == 0) {
+                    prods.setStock(Stock.No_Stock);
+                }
+
+                prods.setStockQuantity(lowestAmountToMake);
+
+
+
+                customProductRepository.save(prods);
+
+
+                actionMaker.makeAction(String.format("Stock of %s was was changed",prods.getProductName()),s.getId(),null, ActionTrackerEnum.SYSTEM, ActionDesciptionEnum.System_Check);
+
+            }
+
+            }
+
+
+
+
+
+
+        // calculate the product and multi variant stock
         for (var s : user) {
 
 
@@ -936,7 +1031,7 @@ public class DatabaseChecks {
 
                 OrderProducts productOld = oldOrder.getProductsData()
                         .stream()
-                        .filter(p -> p.getCustomProduct().getId().equals(productNew.getCustomProduct().getId()))
+                        .filter(p ->  p.getCustomProduct() != null &&  p.getCustomProduct().getId().equals(productNew.getCustomProduct().getId()))
                         .findFirst()
                         .orElse(null);
 
@@ -1222,7 +1317,7 @@ public class DatabaseChecks {
             if(prod.getCustomProduct() != null){
                 OrderProducts productOld = oldOrder.getProductsData()
                         .stream()
-                        .filter(p -> p.getCustomProduct().getId().equals(prod.getCustomProduct().getId()))
+                        .filter(p -> p.getCustomProduct() != null && p.getCustomProduct().getId().equals(prod.getCustomProduct().getId()))
                         .findFirst()
                         .orElse(null);
 
@@ -1511,7 +1606,7 @@ public class DatabaseChecks {
 
                 OrderProducts productOld = oldOrder.getProductsData()
                         .stream()
-                        .filter(p -> p.getCustomProduct().getId().equals(productNew.getCustomProduct().getId()))
+                        .filter(p -> p.getCustomProduct() != null && p.getCustomProduct().getId().equals(productNew.getCustomProduct().getId()))
                         .findFirst()
                         .orElse(null);
 
@@ -1645,7 +1740,7 @@ public class DatabaseChecks {
 
                     OrderProducts productNew = newOrder.getProductsData()
                             .stream()
-                            .filter(p -> p.getProduct().getId().equals(productOld.getProduct().getId()))
+                            .filter(p -> p.getProduct()!=null && p.getProduct().getId().equals(productOld.getProduct().getId()))
                             .findFirst()
                             .orElse(null);
 
@@ -1710,7 +1805,7 @@ public class DatabaseChecks {
 
                     OrderProducts productNew = newOrder.getProductsData()
                             .stream()
-                            .filter(p -> p.getCustomProduct().getId().equals(productOld.getCustomProduct().getId()))
+                            .filter(p -> p.getCustomProduct() != null && p.getCustomProduct().getId().equals(productOld.getCustomProduct().getId()))
                             .findFirst()
                             .orElse(null);
 
@@ -1969,7 +2064,7 @@ public class DatabaseChecks {
                     if(productNew.getProductMultiple() == null && productNew.getProduct() == null){
                         OrderProducts productOld = oldOrder.getProductsData()
                                 .stream()
-                                .filter(p -> p.getCustomProduct().getId().equals(productNew.getCustomProduct().getId()))
+                                .filter(p -> p.getCustomProduct() != null && p.getCustomProduct().getId().equals(productNew.getCustomProduct().getId()))
                                 .findFirst()
                                 .orElse(null);
 
@@ -2047,7 +2142,7 @@ public class DatabaseChecks {
 
                     OrderProducts productOld = oldOrder.getProductsData()
                             .stream()
-                            .filter(p -> p.getCustomProduct().getUuid().equals(productNew.getCustomProduct().getUuid()))
+                            .filter(p -> p.getCustomProduct() != null && p.getCustomProduct().getUuid().equals(productNew.getCustomProduct().getUuid()))
                             .findFirst()
                             .orElse(null);
 
@@ -2250,17 +2345,15 @@ public class DatabaseChecks {
                     if(modifyStock) {
                         material.setInStock(material.getInStock() + howMuchProductToReturn * operator);
 
-                      //  logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
+                        logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
                     }
-                    System.out.println("Reserve");
-                    System.out.println(material.getReserved());
-                    //materialRepository.save(material);
+                    materialRepository.save(material);
                 }
 
             }
 
 
-            else{
+            if(products.getProductMultiple() == null && products.getProduct() != null){
 
                 Product product = productRepository.findById(products.getProduct().getId()).orElseThrow();
 
@@ -2294,13 +2387,33 @@ public class DatabaseChecks {
                     if(modifyStock) {
                         material.setInStock(material.getInStock() + howMuchProductToReturn * operator);
 
-                       // logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
+                        logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
                     }
-                    //materialRepository.save(material);
-                    System.out.println("Reserveeeeeeeeeeeeeeee");
-                    System.out.println(material.getReserved());
+                    materialRepository.save(material);
                 }
 
+            }
+
+            if(products.getCustomProduct() != null){
+                for(var materials : products.getCustomProduct().getMaterials()){
+
+                    Long amountOfProduct = products.getAmountOfProduct();
+                    Long amountOfMaterialNeeded = materials.getAmountUsed();
+
+                    Long howMuchProductToReturn = amountOfProduct * amountOfMaterialNeeded;
+
+                    Materials material = materialRepository.findById(materials.getMaterials().getId()).orElseThrow();
+                    Long stock = material.getInStock();
+
+                    material.setReserved(material.getReserved() - howMuchProductToReturn * operator);
+
+                    if(modifyStock) {
+                        material.setInStock(material.getInStock() + howMuchProductToReturn * operator);
+
+                         logic.materialMovementTracker(material.getUser().getId(), orderId, material.getId(), stock, material.getInStock());
+                    }
+                    materialRepository.save(material);
+                }
             }
 
 

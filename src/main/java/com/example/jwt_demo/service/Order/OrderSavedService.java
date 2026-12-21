@@ -1043,7 +1043,7 @@ public class OrderSavedService {
 
 
                 OrderProducts orderProducts = products.stream()
-                        .filter(p -> p.getProduct().getId().equals(productId))
+                        .filter(p ->  p.getProduct()!=null && p.getProduct().getId().equals(productId))
                         .findFirst()
                         .orElse(null);
 

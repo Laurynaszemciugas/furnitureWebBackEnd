@@ -9,6 +9,7 @@ import com.example.jwt_demo.DTOS.Order.OrderAddProducts;
 import com.example.jwt_demo.DTOS.Product.ProductLowStockList;
 import com.example.jwt_demo.DTOS.Product.ProductPerformanceReport;
 import com.example.jwt_demo.DTOS.Product.ProductReportPieChart;
+import com.example.jwt_demo.Entity.CustomProduct;
 import com.example.jwt_demo.Entity.Product;
 import com.example.jwt_demo.Entity.ProductMultiple;
 import com.example.jwt_demo.Enums.Category;
@@ -294,6 +295,17 @@ WHERE p.user.id = :userid
 
 """)
     List<Product> getProductsAccordingToUserId(@Param("userId") Long userId);
+
+
+    @Query("""
+
+        SELECT p FROM CustomProduct p where p.user.id = :userId
+        
+        
+        
+
+""")
+    List<CustomProduct> getCustomProductsAccordingToUserId(@Param("userId") Long userId);
 
 
     // report page stuff
