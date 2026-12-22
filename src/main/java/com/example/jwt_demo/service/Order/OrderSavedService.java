@@ -1148,7 +1148,6 @@ public class OrderSavedService {
               // Preserve existing finish step UUIDs
                 if (customProduct.getProductFinishSteps() != null) {
 
-
                     // Custom product exists
                     if (customProduct.getId() != null) {
 
@@ -1188,6 +1187,7 @@ public class OrderSavedService {
                             }
                         }
                     }
+
                 }
 
                 customProduct = customProductRepository.save(customProduct);
