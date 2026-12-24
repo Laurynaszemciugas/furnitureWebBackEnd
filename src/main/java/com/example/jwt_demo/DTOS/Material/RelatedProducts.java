@@ -21,10 +21,8 @@ public class RelatedProducts {
     private String imageUrl;
 
 
+    private boolean custom;
+    private boolean multiVariant;
+
 
 }
-//public void setImageUrl(String imageUrl) {
-//    if(imageUrl == null){
-//        imageUrl = "No_picture.png";
-//    }
-//}

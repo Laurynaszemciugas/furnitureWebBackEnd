@@ -684,12 +684,34 @@ public class MaterialController {
     // related prodcuts for the material main page quick action product view
     //==========================================================
     @PostMapping("/getRelatedProductsAccordingToMaterial")
-    public ResponseEntity<List<RelatedProducts>> getRelatedProductsAccordingToMaterial(@RequestBody MaterialViewOnProductUsageFilter filterData ){
+    public ResponseEntity<List<RelatedProducts>> getRelatedProductsAccordingToMaterial(
+            @RequestBody MaterialViewOnProductUsageFilter filterData) {
+
         CustomUserDetails user = common.getUserData();
 
-        filterData = providedDataChecker.defaultValueChecker(filterData, MaterialViewOnProductUsageFilter.class);
+        filterData = providedDataChecker.defaultValueChecker(
+                filterData, MaterialViewOnProductUsageFilter.class
+        );
 
-        return ResponseEntity.ok(materialRepository.getRelatedProductsAccordingToMaterial(filterData.getId(), filterData.getPrompt(), filterData.getProductCategory(), PageRequest.of(filterData.getPage(),filterData.getPageCount())));
+        List<RelatedProducts> products = materialRepository
+                .getRelatedProductsAccordingToMaterial(
+                        filterData.getId(),
+                        filterData.getPrompt(),
+                        PageRequest.of(filterData.getPage(), filterData.getPageCount())
+                )
+                .stream()
+                .map(row -> new RelatedProducts(
+                        ((Number) row[0]).longValue(),
+                        (String) row[1],
+                        row[2] == null ? null : Category.valueOf((String) row[2]),
+                        ((Number) row[3]).longValue(),
+                        (String) row[4],
+                        row[5] != null && ((Number) row[5]).intValue() != 0,
+                        row[6] != null && ((Number) row[6]).intValue() != 0
+                ))
+                .toList();
+
+        return ResponseEntity.ok(products);
     }
 
     // ======================================================
@@ -701,7 +723,7 @@ public class MaterialController {
 
         filterData = providedDataChecker.defaultValueChecker(filterData, MaterialViewOnProductUsageFilter.class);
 
-        return ResponseEntity.ok(materialRepository.getRelatedProductsPages(filterData.getId(), filterData.getPrompt(), filterData.getProductCategory(), filterData.getPageCount()));
+        return ResponseEntity.ok(materialRepository.getRelatedProductsPages(filterData.getId(), filterData.getPrompt(), filterData.getPageCount()));
     }
 
 

@@ -2224,22 +2224,18 @@ public class DatabaseChecks {
                 id = user.getId();
             }
 
-            System.out.println("Starting the priority check");
 
             orderRepository.checkThePriority(id);
 
-            System.out.println("Finished the priority check");
 
             return;
         }
-
 
         // ============================================================
         // CHECK ALL USERS
         // ============================================================
 
         List<User> users = userRepository.findAll();
-
 
         // First update priorities for every user
         for (User currentUser : users) {
@@ -2255,6 +2251,10 @@ public class DatabaseChecks {
         // ============================================================
 
         for (User currentUser : users) {
+
+            if(!currentUser.getUserSettingsList().isReceiveGmail()){
+                continue;
+            }
 
             List<Orders> orders =
                     orderRepository.findOrdersThatNeedToBeDone(

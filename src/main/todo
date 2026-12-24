@@ -25,17 +25,17 @@ add mini stats for action logs ->
 
 add review page with mini stats and some custom review display with options to remove filter stuff ->
 
-fix the enable notification button ->
+fix the enable notification button -> done
 
-fix the enable notfication button take effect if user doesnt want info given via gmail then dont ->
+fix the enable notfication button take effect if user doesnt want info given via gmail then dont -> Done
 
-Material mini information in the dashborrd is not %.2f ->
+Material mini information in the dashborrd is not %.2f -> DONE
 
 perhaps make the stock history page ? ->
 
-fix the stock history on the material to look better ->
+fix the stock history on the material to look better -> DONE
 
-and view related product on the material action needs to be fixed because it is not taking into consideratio the custom or the multivatian products ->
+and view related product on the material action needs to be fixed because it is not taking into consideratio the custom or the multivatian products -> Done
 
 add cart create order on the client side ->
 

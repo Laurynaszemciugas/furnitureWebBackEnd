@@ -38,20 +38,45 @@ List<StockMovementGrid> stockMovementHistory(@Param("dateFrom") LocalDateTime da
 
     @Query("""
     SELECT new com.example.jwt_demo.DTOS.StockMovement.StockMovementGrid(
-    
-     st.created, m.materialName, st.type, st.amountTakeAdd,st.balance,st.user)
-     
-     
+        st.created,
+        m.materialName,
+        st.type,
+        st.amountTakeAdd,
+        st.balance,
+        st.user
+    )
     FROM StockMovement st
-    
-    Join Materials m ON m.id = st.materials.id
+    JOIN Materials m ON m.id = st.materials.id
     WHERE st.materials.id = :id
-
-
+      AND (:from IS NULL OR st.created >= :from)
+      AND (:to IS NULL OR st.created <= :to)
+    ORDER BY st.created DESC
 """)
+    List<StockMovementGrid> stockMovementHistoryAll(
+            @Param("id") Long id,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            Pageable pageable
+    );
 
-    List<StockMovementGrid> stockMovementHistoryAll(Long id);
 
+    @Query("""
+    SELECT
+        CASE
+            WHEN COUNT(st.id) = 0 THEN 1
+            ELSE CEIL(COUNT(st.id) * 1.0 / :pageCount)
+        END
+    FROM StockMovement st
+    WHERE st.materials.id = :id
+      AND (:from IS NULL OR st.created >= :from)
+      AND (:to IS NULL OR st.created <= :to)
+""")
+    Long stockMovementHistoryAllPages(
+            @Param("id") Long id,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            @Param("pageCount") int pageCount
+    );
 
 
 

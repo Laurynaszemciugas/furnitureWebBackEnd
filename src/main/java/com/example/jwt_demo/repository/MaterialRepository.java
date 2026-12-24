@@ -512,73 +512,116 @@ GROUP BY
     // ======================================================
     // related prodcuts for the material main page quick action product view
     //==========================================================
-    @Query("""
-    SELECT new com.example.jwt_demo.DTOS.Material.RelatedProducts(
+    @Query(value = """
+    SELECT
         p.id,
-        p.productName,
+        p.product_name,
         p.category,
-        pm.amountUsed,
-        pim.imageUrl
-    )
-    FROM Materials m
-    JOIN ProductMaterials pm ON pm.materials.id = m.id
-    JOIN pm.product p
-    LEFT JOIN ProductImageData pim ON pim.product.id = p.id
-        and pim.imageLogic = 'Main'
-    WHERE m.id = :materialId
-      AND (
-          :prompt IS NULL
-          OR LOWER(p.productName) LIKE LOWER(CONCAT('%', :prompt, '%'))
-      )
-      AND (
-          :productCategory IS NULL
-          OR p.category = :productCategory
-      )
-    """)
-    List<RelatedProducts> getRelatedProductsAccordingToMaterial(
+        pm.amount_used,
+        pim.image_url,
+        FALSE,
+        COALESCE(p.multiple_items, FALSE)
+    FROM product_materials pm
+    JOIN products p ON p.id = pm.product_id
+    LEFT JOIN product_image_data pim
+        ON pim.product_id = p.id
+        AND pim.image_logic = 'Main'
+    WHERE pm.material_id = :materialId
+      AND (:prompt IS NULL OR LOWER(p.product_name) LIKE LOWER(CONCAT('%', :prompt, '%')))
+
+    UNION ALL
+
+    SELECT
+        p.id,
+        p.product_name,
+        p.category,
+        pm.amount_used,
+        pim.image_url,
+        FALSE,
+        TRUE
+    FROM product_materials pm
+    JOIN product_multiple p ON p.id = pm.product_multiple_id
+    LEFT JOIN product_image_data pim
+        ON pim.product_multiple_id = p.id
+        AND pim.image_logic = 'Main'
+    WHERE pm.material_id = :materialId
+      AND (:prompt IS NULL OR LOWER(p.product_name) LIKE LOWER(CONCAT('%', :prompt, '%')))
+
+    UNION ALL
+
+    SELECT
+        p.id,
+        p.product_name,
+        NULL,
+        pm.amount_used,
+        pim.image_url,
+        TRUE,
+        FALSE
+    FROM product_materials pm
+    JOIN custom_product p ON p.id = pm.custom_product_id
+    LEFT JOIN product_image_data pim
+        ON pim.custom_product_id = p.id
+        AND pim.image_logic = 'Main'
+    WHERE pm.material_id = :materialId
+      AND (:prompt IS NULL OR LOWER(p.product_name) LIKE LOWER(CONCAT('%', :prompt, '%')))
+    """, nativeQuery = true)
+    List<Object[]> getRelatedProductsAccordingToMaterial(
             @Param("materialId") Long materialId,
             @Param("prompt") String prompt,
-            @Param("productCategory") Category productCategory,
             Pageable pageable
     );
-
-
 
 
     // ======================================================
     // related prodcuts for the material main page quick action product view
     //==========================================================
-    @Query("""
+    @Query(value = """
     SELECT
-       CASE
-        WHEN COUNT(DISTINCT m.id) = 0
-        THEN 1
-        ELSE CEIL(COUNT(DISTINCT m.id) / :pageCount)
-    END
-    FROM Materials m
-    JOIN ProductMaterials pm ON pm.materials.id = m.id
-    JOIN pm.product p
-    LEFT JOIN ProductImageData pim ON pim.product.id = p.id
-        and pim.imageLogic = 'Main'
-    WHERE m.id = :materialId
-      AND (
-          :prompt IS NULL
-          OR LOWER(p.productName) LIKE LOWER(CONCAT('%', :prompt, '%'))
-      )
-      AND (
-          :productCategory IS NULL
-          OR p.category = :productCategory
-      )
-    """)
+        CASE
+            WHEN COUNT(*) = 0 THEN 1
+            ELSE CEIL(COUNT(*) / :pageCount)
+        END
+    FROM (
+        SELECT p.id
+        FROM product_materials pm
+        JOIN products p ON p.id = pm.product_id
+        WHERE pm.material_id = :materialId
+          AND (
+              :prompt IS NULL
+              OR LOWER(p.product_name) LIKE LOWER(CONCAT('%', :prompt, '%'))
+          )
+
+        UNION ALL
+
+        SELECT p.id
+        FROM product_materials pm
+        JOIN product_multiple p ON p.id = pm.product_multiple_id
+        WHERE pm.material_id = :materialId
+          AND (
+              :prompt IS NULL
+              OR LOWER(p.product_name) LIKE LOWER(CONCAT('%', :prompt, '%'))
+          )
+
+        UNION ALL
+
+        SELECT p.id
+        FROM product_materials pm
+        JOIN custom_product p ON p.id = pm.custom_product_id
+        WHERE pm.material_id = :materialId
+          AND (
+              :prompt IS NULL
+              OR LOWER(p.product_name) LIKE LOWER(CONCAT('%', :prompt, '%'))
+          )
+
+    ) AS related_products
+    """, nativeQuery = true)
     Long getRelatedProductsPages(
             @Param("materialId") Long materialId,
             @Param("prompt") String prompt,
-            @Param("productCategory") Category productCategory,
-            int pageCount
+            @Param("pageCount") int pageCount
     );
 
 
-    // All individual recorded prices for the current year (chronological)
     @Query(value = """
     SELECT
         DATE_FORMAT(created, '%Y-%m-%d %H:%i') AS dateLabel,
@@ -590,7 +633,6 @@ GROUP BY
     List<Object[]> getCurrentYearRecordedPrices(Long id);
 
 
-    // Daily recorded price points across the current year (latest recorded price per day)
     @Query(value = """
     SELECT
         DATE_FORMAT(t.created, '%Y-%m-%d') AS dateLabel,
@@ -612,13 +654,10 @@ GROUP BY
     List<Object[]> getCurrentYearDailyPrices(Long id);
 
 
-    // Whole-year Min, Avg, and Max grouped by year across all years
     @Query(value = """
     SELECT
         CAST(yr AS CHAR) AS dateLabel,
-        MIN(price) AS minPrice,
-        AVG(price) AS avgPrice,
-        MAX(price) AS maxPrice
+        AVG(price) AS avgPrice
     FROM (
         SELECT
             YEAR(created) AS yr,

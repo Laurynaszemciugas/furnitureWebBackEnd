@@ -44,6 +44,19 @@ public class UserController {
 
     }
 
+    @GetMapping("/getUserStuff")
+    public ResponseEntity<User> getUserStuff(){
+
+        CustomUserDetails user = common.getUserData();
+
+
+        return ResponseEntity.ok(userRepository.findById(user.getId()).orElseThrow());
+
+    }
+
+
+
+
     @SneakyThrows
     @PostMapping("/saveProfileInfo")
     public ResponseEntity<ErrorResponse> saveProfileInfo(@RequestBody User userData){

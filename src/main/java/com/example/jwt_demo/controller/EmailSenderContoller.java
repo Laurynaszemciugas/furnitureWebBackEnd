@@ -21,6 +21,16 @@ public class EmailSenderContoller {
     GmailHTML gmailHTML;
 
 
+
+    // sends gmail to thom who requested it as true
+    public void gmailSender(MimeMessage message){
+        javaMailSender.send(message);
+    }
+
+
+
+
+
    public void welcomeMessage(String setTo){
 
        SimpleMailMessage message = new SimpleMailMessage();
@@ -31,7 +41,7 @@ public class EmailSenderContoller {
        message.setSubject("You are all set you can go and use the system");
 
 
-//       javaMailSender.send(message);
+       //javaMailSender.send(message);
 
    }
 
@@ -39,6 +49,7 @@ public class EmailSenderContoller {
    public void recoveryGmailCode(String setTo, String code){
        try {
            MimeMessage message = javaMailSender.createMimeMessage();
+
 
            MimeMessageHelper helper = new MimeMessageHelper(
                    message,
@@ -56,7 +67,7 @@ public class EmailSenderContoller {
 
            helper.setText(messageToClient, true); // true = HTML
 
-           javaMailSender.send(message);
+           gmailSender(message);
 
        } catch (MessagingException e) {
            throw new RuntimeException("Failed to send warning email", e);
@@ -69,6 +80,7 @@ public class EmailSenderContoller {
 
         try {
             MimeMessage message = javaMailSender.createMimeMessage();
+
 
             MimeMessageHelper helper = new MimeMessageHelper(
                     message,
@@ -84,7 +96,7 @@ public class EmailSenderContoller {
 
             helper.setText(messageToClient, true); // true = HTML
 
-            javaMailSender.send(message);
+            gmailSender(message);
 
         } catch (MessagingException e) {
             throw new RuntimeException("Failed to send warning email", e);
@@ -98,6 +110,7 @@ public class EmailSenderContoller {
 
 
         try {
+
             MimeMessage message = javaMailSender.createMimeMessage();
 
             MimeMessageHelper helper = new MimeMessageHelper(
@@ -117,26 +130,11 @@ public class EmailSenderContoller {
 
             helper.setText(messageToClient, true); // true = HTML
 
-            javaMailSender.send(message);
+            gmailSender(message);
 
         } catch (MessagingException e) {
             throw new RuntimeException("Failed to send warning email", e);
         }
-
-    }
-
-
-    public void passwordResetGmailCode(String setTo , String code){
-
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom("laurynaszemciugas@gmail.com");
-
-        message.setTo(setTo);
-        message.setText("Code for reseting your password " +  code);
-        message.setSubject("Gmail verification");
-
-
-        javaMailSender.send(message);
 
     }
 
