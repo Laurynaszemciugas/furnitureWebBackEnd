@@ -12,8 +12,52 @@ add a feature where if all items inside the multi product are unvisible make the
 
 Fix reports page ->
 
-add a thing where order is set from finished to pening or in progress i am thinking perhaps do that stock is taken reserve is added if there is enought stuff or just denie the feature ->
+add a thing where order is set from finished to pening or in progress i am thinking perhaps do that stock is taken reserve is added if there is enought stuff or just denie the feature -> done
 
-add the custom products ->
+add the custom products -> done
 
-add to the products instruction files ->
+
+----===============================================================================================
+
+add to the products instruction files  (no idea if really needed) ->
+
+add mini stats for action logs ->
+
+add review page with mini stats and some custom review display with options to remove filter stuff ->
+
+fix the enable notification button ->
+
+fix the enable notfication button take effect if user doesnt want info given via gmail then dont ->
+
+Material mini information in the dashborrd is not %.2f ->
+
+perhaps make the stock history page ? ->
+
+fix the stock history on the material to look better ->
+
+and view related product on the material action needs to be fixed because it is not taking into consideratio the custom or the multivatian products ->
+
+add cart create order on the client side ->
+
+add follow the order on the client side ->
+
+add the custom product display for admin ->
+
+fix how the order new order came and could be able to read maybe the custom product stuff add employees ect ->
+
+client about page doesnt work ->
+
+client search bar show image wrong why is there white bar under ? ->
+
+add the page count to the client page ->
+
+fix action logs overhaul it because now it makes no sense it says system done it but who made it is you like what ->
+
+fix custom product add inside the product page ->
+
+fix the multi variant product be able to be deleted or made disabled ->
+
+remove the tags ? ->
+
+add some extra data on the order so the estimated time could be calculated ->
+

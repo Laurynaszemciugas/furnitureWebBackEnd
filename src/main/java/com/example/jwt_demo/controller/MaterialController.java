@@ -334,6 +334,9 @@ public class MaterialController {
     public ResponseEntity<ErrorResponse> editMaterial(@RequestBody Materials mat){
 
         CustomUserDetails user = common.getUserData();
+
+        User actualUser = userRepository.findById(user.getId()).orElseThrow();
+
         // checks if there is any null or is empty values
         providedDataChecker.checkEmptyValue(mat, Materials.class);
 
@@ -411,7 +414,7 @@ public class MaterialController {
             existingMat.getImages().clear();
             for (var img : mat.getImages()) {
                 img.setMaterials(existingMat);
-                img.setUser(null);
+                img.setUser(actualUser);
                 try {
                     if(img.getImageData() == null) {
                         img.setImageUrl(img.getImageUrl());
