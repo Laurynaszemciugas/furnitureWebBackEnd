@@ -55,6 +55,10 @@ public interface MaterialRepository extends JpaRepository<Materials,Long> {
             "WHERE m.user.id = :id")
     List<ComboBoxMaterial> getAllMaterialNames(@Param("id") Long id);
 
+    @Query("SELECT new com.example.jwt_demo.DTOS.Product.ComboBoxMaterial(m.id, m.materialName) " +
+            "FROM Materials m ")
+    List<ComboBoxMaterial> getAllMaterialNamesNoId();
+
 
     @Query(""" 
     SELECT  m

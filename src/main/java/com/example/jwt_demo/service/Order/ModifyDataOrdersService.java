@@ -3,6 +3,7 @@ package com.example.jwt_demo.service.Order;
 import com.example.jwt_demo.Common.ActionMaker;
 import com.example.jwt_demo.Common.DatabaseChecks;
 import com.example.jwt_demo.Common.ErrorResponse;
+import com.example.jwt_demo.Common.OrderAcceptance.OrderAcceptingModels;
 import com.example.jwt_demo.Entity.Orders;
 import com.example.jwt_demo.Enums.ActionDesciptionEnum;
 import com.example.jwt_demo.Enums.ActionTrackerEnum;
@@ -31,6 +32,9 @@ public class ModifyDataOrdersService {
     @Autowired
     DatabaseChecks databaseChecks;
 
+    @Autowired
+    OrderAcceptingModels orderAcceptingModels;
+
     public ResponseEntity<ErrorResponse> rejectNewOrder(Long id, CustomUserDetails user){
 
 
@@ -56,6 +60,7 @@ public class ModifyDataOrdersService {
 
 
         if(newOrder.getOrderStatus().equals(OrderStatus.AWAITING_CONFIRMATION)){
+            orderAcceptingModels.addStepsToOrders(id);
             newOrder.setOrderStatus(OrderStatus.Pending);
             orderRepository.save(newOrder);
 

@@ -76,7 +76,7 @@ public class MaterialController {
 
         CustomUserDetails user = common.getUserData();
         if(user == null){
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            return ResponseEntity.ok(materialRepository.getAllMaterialNamesNoId());
         }
 
 

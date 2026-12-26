@@ -552,7 +552,7 @@ public class ProductController {
         cleanProduct.setSku(product.getSku());
         cleanProduct.setDescription(product.getDescription());
         cleanProduct.setPrice(product.getPrice());
-        cleanProduct.setDiscount(0);
+        cleanProduct.setDiscount(0L);
         cleanProduct.setMaterialCost(0);
         cleanProduct.setStockQuantity(0L);
         cleanProduct.setLowStockThreshold(0L);
@@ -1098,8 +1098,13 @@ public class ProductController {
 
         CustomUserDetails user = common.getUserData();
 
+
         if(prompt.equals("All")){
             prompt = null;
+        }
+
+        if(user == null || user.getRole() != Role.ADMIN){
+            return ResponseEntity.ok(productRepository.getProductsBriefDataNotSoBriefClientSide(prompt,PageRequest.of(0,10)));
         }
 
         return ResponseEntity.ok(productRepository.getProductsBriefDataNotSoBrief(user.getId(),prompt,PageRequest.of(0,10)));
@@ -1300,7 +1305,9 @@ public class ProductController {
                         row[14] != null
                                 ? ((Number) row[14]).longValue()
                                 : 0L,
-                        row[15] != null && ((Number) row[15]).intValue() == 1
+                        row[15] != null && ((Number) row[15]).intValue() == 1,
+                        (String) row[16],
+                        (String) row[17]
                 ))
                 .toList();
     }
@@ -1432,7 +1439,9 @@ public class ProductController {
                         row[14] != null
                                 ? ((Number) row[14]).longValue()
                                 : 0L,
-                        row[15] != null && ((Number) row[15]).intValue() == 1
+                        row[15] != null && ((Number) row[15]).intValue() == 1,
+                        (String) row[16],
+                        (String) row[17]
                 ))
                 .toList();
 
@@ -1568,7 +1577,9 @@ public class ProductController {
                         row[14] != null
                                 ? ((Number) row[14]).longValue()
                                 : 0L,
-                        row[15] != null && ((Number) row[15]).intValue() == 1
+                        row[15] != null && ((Number) row[15]).intValue() == 1,
+                        (String) row[16],
+                        (String) row[17]
                 ))
                 .toList();
     }
@@ -1622,7 +1633,9 @@ public class ProductController {
                         row[14] != null
                                 ? ((Number) row[14]).longValue()
                                 : 0L,
-                        row[15] != null && ((Number) row[15]).intValue() == 1
+                        row[15] != null && ((Number) row[15]).intValue() == 1,
+                        (String) row[16],
+                        (String) row[17]
                 ))
                 .toList();
     }

@@ -17,6 +17,7 @@ public class ProfileInformation {
     private Role role;
     private String phoneNumber;
     private String bio;
+    private String address;
     private String imageUrl;
 
 }

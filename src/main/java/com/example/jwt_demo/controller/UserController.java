@@ -14,6 +14,7 @@ import com.example.jwt_demo.GlobalExseptions.Exseptions.ValidationException;
 import com.example.jwt_demo.repository.UserRepository;
 import com.example.jwt_demo.security.CustomUserDetails;
 import lombok.SneakyThrows;
+import org.hibernate.event.spi.SaveOrUpdateEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -67,6 +68,10 @@ public class UserController {
 
         existingUser.setPhoneNumber(userData.getPhoneNumber());
         existingUser.setBio(userData.getBio());
+
+        System.out.println(userData.getAddress());
+
+        existingUser.setAddress(userData.getAddress());
 
 
 

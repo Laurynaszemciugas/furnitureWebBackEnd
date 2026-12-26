@@ -13,10 +13,8 @@ import jakarta.transaction.Transactional;
 import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import javax.swing.plaf.PanelUI;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -708,7 +706,7 @@ public class OrderAcceptingModels {
 
 
 
-        newOrder.setProductsData(stepCreator(order,newOrder,true));
+        newOrder.setProductsData(orderProductDataFiller(order,newOrder,true));
 
 
         return newOrder;
@@ -833,7 +831,7 @@ public class OrderAcceptingModels {
 
 
     @SneakyThrows
-    public List<OrderProducts> stepCreator(Orders order, Orders newOrder, boolean newCreating){
+    public List<OrderProducts> orderProductDataFiller(Orders order, Orders newOrder, boolean newCreating){
 
 
 
@@ -907,86 +905,83 @@ public class OrderAcceptingModels {
 
 
 
-                // steps are done in main not in variants
-                Long sizeOfTheSteps = 0L;
-                if (product != null) {
-                    sizeOfTheSteps = Long.valueOf(product.getSteps().size());
-                }
-
-                Long i = 0L;
-
-                for (var step : product.getSteps()) {
-
-                    step.setUuId(UUID.randomUUID().toString());
-
-                    OrderStepsToComplete orderStep = new OrderStepsToComplete();
-
-
-                    if (product.isStockCalculatedManually()) {
-                        orderStep.setProductFinishStepStatus(
-                                ProductFinishStepStatus.NOT_STARTED
-                        );
-
-                        orderStep.setStepsNeeded(orderProducts.getAmountOfProduct());
-                        orderStep.setStepsCompleted(0L);
-
-                        orderStep.setStepId(1L);
-                        orderStep.setUuId(step.getUuId());
-                        orderStep.setStepRealId(step.getId());
-                        orderStep.setStepName("Package the product");
-                        orderStep.setStepDescription("Package the product using the styro foam bubble rap");
-
-                        orderStep.setOrderProducts(orderProducts);
-
-                        orderSteps.add(orderStep);
-                        break;
-                    } else {
-
-
-                        orderStep.setProductFinishStepStatus(
-                                ProductFinishStepStatus.NOT_STARTED
-                        );
-
-                        orderStep.setStepsNeeded(orderProducts.getAmountOfProduct());
-                        orderStep.setStepsCompleted(0L);
-                        orderStep.setUuId(step.getUuId());
-                        orderStep.setStepRealId(step.getId());
-                        orderStep.setStepId(step.getStepId());
-                        orderStep.setStepName(step.getStepName());
-                        orderStep.setStepDescription(step.getStepDescription());
-
-                        orderStep.setOrderProducts(orderProducts);
-
-                        orderSteps.add(orderStep);
-                    }
-
-                    i++;
-
-                    if (i.equals(sizeOfTheSteps)) {
-
-                        OrderStepsToComplete packageStep = new OrderStepsToComplete();
-
-                        packageStep.setProductFinishStepStatus(
-                                ProductFinishStepStatus.NOT_STARTED
-                        );
-
-                        packageStep.setStepsNeeded(orderProducts.getAmountOfProduct());
-                        packageStep.setStepsCompleted(0L);
-
-                        packageStep.setStepId(i);
-                        packageStep.setUuId(step.getUuId());
-                        packageStep.setStepRealId(step.getId());
-                        packageStep.setStepName("Package the product");
-                        packageStep.setStepDescription("Package the product using the styro foam bubble rap");
-
-                        packageStep.setOrderProducts(orderProducts);
-
-                        orderSteps.add(packageStep);
-                    }
-
-                }
-
-                orderProducts.setOrderSteps(orderSteps);
+//                // steps are done in main not in variants
+//                Long sizeOfTheSteps = 0L;
+//                if (product != null) {
+//                    sizeOfTheSteps = Long.valueOf(product.getSteps().size());
+//                }
+//
+//                Long i = 0L;
+//
+//                for (var step : product.getSteps()) {
+//
+//                    step.setUuId(UUID.randomUUID().toString());
+//
+//                    OrderStepsToComplete orderStep = new OrderStepsToComplete();
+//                    if (product.isStockCalculatedManually()) {
+//                        orderStep.setProductFinishStepStatus(
+//                                ProductFinishStepStatus.NOT_STARTED
+//                        );
+//
+//                        orderStep.setStepsNeeded(orderProducts.getAmountOfProduct());
+//                        orderStep.setStepsCompleted(0L);
+//
+//                        orderStep.setStepId(1L);
+//                        orderStep.setUuId(step.getUuId());
+//                        orderStep.setStepRealId(step.getId());
+//                        orderStep.setStepName("Package the product");
+//                        orderStep.setStepDescription("Package the product using the styro foam bubble rap");
+//
+//                        orderStep.setOrderProducts(orderProducts);
+//
+//                        orderSteps.add(orderStep);
+//                        break;
+//                    } else {
+//
+//
+//                        orderStep.setProductFinishStepStatus(
+//                                ProductFinishStepStatus.NOT_STARTED
+//                        );
+//
+//                        orderStep.setStepsNeeded(orderProducts.getAmountOfProduct());
+//                        orderStep.setStepsCompleted(0L);
+//                        orderStep.setUuId(step.getUuId());
+//                        orderStep.setStepRealId(step.getId());
+//                        orderStep.setStepId(step.getStepId());
+//                        orderStep.setStepName(step.getStepName());
+//                        orderStep.setStepDescription(step.getStepDescription());
+//
+//                        orderStep.setOrderProducts(orderProducts);
+//
+//                        orderSteps.add(orderStep);
+//                    }
+//
+//                    i++;
+//
+//                    if (i.equals(sizeOfTheSteps)) {
+//
+//                        OrderStepsToComplete packageStep = new OrderStepsToComplete();
+//
+//                        packageStep.setProductFinishStepStatus(
+//                                ProductFinishStepStatus.NOT_STARTED
+//                        );
+//
+//                        packageStep.setStepsNeeded(orderProducts.getAmountOfProduct());
+//                        packageStep.setStepsCompleted(0L);
+//
+//                        packageStep.setStepId(i);
+//                        packageStep.setUuId(step.getUuId());
+//                        packageStep.setStepRealId(step.getId());
+//                        packageStep.setStepName("Package the product");
+//                        packageStep.setStepDescription("Package the product using the styro foam bubble rap");
+//
+//                        packageStep.setOrderProducts(orderProducts);
+//
+//                        orderSteps.add(packageStep);
+//                    }
+//
+//                }
+//                orderProducts.setOrderSteps(orderSteps);
 
 
                 products.add(orderProducts);
@@ -1033,6 +1028,196 @@ public class OrderAcceptingModels {
                 orderProducts.setAmountOfProduct(s.getAmountOfProduct());
                 orderProducts.setCost(s.getAmountOfProduct() * customProduct.getPrice());
 
+//                Long sizeOfTheSteps = 0L;
+//                if (product != null) {
+//                    sizeOfTheSteps = Long.valueOf(product.getSteps().size());
+//                }
+//
+//                Long i = 0L;
+//
+//                for (var step : s.getCustomProduct().getProductFinishSteps()) {
+//                    step.setUuId(UUID.randomUUID().toString());
+//
+//                    OrderStepsToComplete orderStep = new OrderStepsToComplete();
+//
+//                        orderStep.setProductFinishStepStatus(
+//                                ProductFinishStepStatus.NOT_STARTED
+//                        );
+//
+//                        orderStep.setStepsNeeded(orderProducts.getAmountOfProduct());
+//                        orderStep.setStepsCompleted(0L);
+//                        orderStep.setUuId(step.getUuId());
+//                        orderStep.setStepRealId(step.getId());
+//                        orderStep.setStepId(step.getStepId());
+//                        orderStep.setStepName(step.getStepName());
+//                        orderStep.setStepDescription(step.getStepDescription());
+//
+//                        orderStep.setOrderProducts(orderProducts);
+//
+//                        orderSteps.add(orderStep);
+//
+//                    i++;
+//
+//                    if (i.equals(sizeOfTheSteps)) {
+//
+//                        OrderStepsToComplete packageStep = new OrderStepsToComplete();
+//
+//                        packageStep.setProductFinishStepStatus(
+//                                ProductFinishStepStatus.NOT_STARTED
+//                        );
+//
+//                        packageStep.setStepsNeeded(orderProducts.getAmountOfProduct());
+//                        packageStep.setStepsCompleted(0L);
+//
+//                        packageStep.setStepId(i);
+//                        packageStep.setUuId(step.getUuId());
+//                        packageStep.setStepRealId(step.getId());
+//                        packageStep.setStepName("Package the product");
+//                        packageStep.setStepDescription("Package the product using the styro foam bubble rap");
+//
+//                        packageStep.setOrderProducts(orderProducts);
+//
+//                        orderSteps.add(packageStep);
+//                    }
+//
+//                }
+//
+//                orderProducts.setOrderSteps(orderSteps);
+
+
+                products.add(orderProducts);
+
+
+            }
+        }
+
+
+
+        return products;
+
+    }
+
+
+
+    @Transactional
+    public void addStepsToOrders(Long orderId) {
+
+        Orders order = orderRepository.findById(orderId).orElseThrow();
+
+        for (var s : order.getProductsData()) {
+
+            List<OrderStepsToComplete> orderSteps = new ArrayList<>();
+
+            Product product = null;
+            ProductMultiple productMultiple = null;
+
+
+            // custom product
+            if (s.getCustomProduct() != null) {
+
+                System.out.println("Custommmmmmmmmmmmmmmmmmmmmmmm");
+
+            }
+            // multiple variant product
+            if (s.getProductMultiple() != null) {
+                System.out.println("Multiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii");
+                productMultiple = multipleProductRepository.findById(s.getProductMultiple().getId()).orElseThrow();
+                product = productRepository.findById(productMultiple.getProduct().getId()).orElseThrow(() -> new ValidationException("Product not founds", Warnings.ERROR));
+
+
+            }
+            // normal product
+            if (s.getProduct() != null) {
+                System.out.println("Normalllllllllllllllllllllllllll");
+                product = productRepository.findById(s.getProduct().getId()).orElseThrow(() -> new ValidationException("Product not found", Warnings.ERROR));
+
+            }
+
+            if(product != null || productMultiple != null) {
+
+                                // steps are done in main not in variants
+                Long sizeOfTheSteps = 0L;
+                if (product != null) {
+                    sizeOfTheSteps = Long.valueOf(product.getSteps().size());
+                }
+
+                Long i = 0L;
+
+                for (var step : product.getSteps()) {
+
+                    step.setUuId(UUID.randomUUID().toString());
+
+                    OrderStepsToComplete orderStep = new OrderStepsToComplete();
+                    if (product.isStockCalculatedManually()) {
+                        orderStep.setProductFinishStepStatus(
+                                ProductFinishStepStatus.NOT_STARTED
+                        );
+
+                        orderStep.setStepsNeeded(s.getAmountOfProduct());
+                        orderStep.setStepsCompleted(0L);
+
+                        orderStep.setStepId(1L);
+                        orderStep.setUuId(step.getUuId());
+                        orderStep.setStepRealId(step.getId());
+                        orderStep.setStepName("Package the product");
+                        orderStep.setStepDescription("Package the product using the styro foam bubble rap");
+
+                        orderStep.setOrderProducts(s);
+
+                        orderSteps.add(orderStep);
+                        break;
+                    } else {
+
+
+                        orderStep.setProductFinishStepStatus(
+                                ProductFinishStepStatus.NOT_STARTED
+                        );
+
+                        orderStep.setStepsNeeded(s.getAmountOfProduct());
+                        orderStep.setStepsCompleted(0L);
+                        orderStep.setUuId(step.getUuId());
+                        orderStep.setStepRealId(step.getId());
+                        orderStep.setStepId(step.getStepId());
+                        orderStep.setStepName(step.getStepName());
+                        orderStep.setStepDescription(step.getStepDescription());
+
+                        orderStep.setOrderProducts(s);
+
+                        orderSteps.add(orderStep);
+                    }
+
+                    i++;
+
+                    if (i.equals(sizeOfTheSteps)) {
+
+                        OrderStepsToComplete packageStep = new OrderStepsToComplete();
+
+                        packageStep.setProductFinishStepStatus(
+                                ProductFinishStepStatus.NOT_STARTED
+                        );
+
+                        packageStep.setStepsNeeded(s.getAmountOfProduct());
+                        packageStep.setStepsCompleted(0L);
+
+                        packageStep.setStepId(i);
+                        packageStep.setUuId(step.getUuId());
+                        packageStep.setStepRealId(step.getId());
+                        packageStep.setStepName("Package the product");
+                        packageStep.setStepDescription("Package the product using the styro foam bubble rap");
+
+                        packageStep.setOrderProducts(s);
+
+                        orderSteps.add(packageStep);
+                    }
+
+                }
+                s.getOrderSteps().clear();
+                s.getOrderSteps().addAll(orderSteps);
+
+            }
+
+            else{
+
                 Long sizeOfTheSteps = 0L;
                 if (product != null) {
                     sizeOfTheSteps = Long.valueOf(product.getSteps().size());
@@ -1049,7 +1234,7 @@ public class OrderAcceptingModels {
                                 ProductFinishStepStatus.NOT_STARTED
                         );
 
-                        orderStep.setStepsNeeded(orderProducts.getAmountOfProduct());
+                        orderStep.setStepsNeeded(s.getAmountOfProduct());
                         orderStep.setStepsCompleted(0L);
                         orderStep.setUuId(step.getUuId());
                         orderStep.setStepRealId(step.getId());
@@ -1057,7 +1242,7 @@ public class OrderAcceptingModels {
                         orderStep.setStepName(step.getStepName());
                         orderStep.setStepDescription(step.getStepDescription());
 
-                        orderStep.setOrderProducts(orderProducts);
+                        orderStep.setOrderProducts(s);
 
                         orderSteps.add(orderStep);
 
@@ -1071,7 +1256,7 @@ public class OrderAcceptingModels {
                                 ProductFinishStepStatus.NOT_STARTED
                         );
 
-                        packageStep.setStepsNeeded(orderProducts.getAmountOfProduct());
+                        packageStep.setStepsNeeded(s.getAmountOfProduct());
                         packageStep.setStepsCompleted(0L);
 
                         packageStep.setStepId(i);
@@ -1080,29 +1265,43 @@ public class OrderAcceptingModels {
                         packageStep.setStepName("Package the product");
                         packageStep.setStepDescription("Package the product using the styro foam bubble rap");
 
-                        packageStep.setOrderProducts(orderProducts);
+                        packageStep.setOrderProducts(s);
 
                         orderSteps.add(packageStep);
                     }
 
                 }
 
-                orderProducts.setOrderSteps(orderSteps);
-
-
-                products.add(orderProducts);
-
-
+                s.getOrderSteps().clear();
+                s.getOrderSteps().addAll(orderSteps);
             }
+
+
+
+
+
+
+
+
         }
 
 
-
-        return products;
-
-    }
+        orderRepository.save(order);
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+        }
 
 
 

@@ -233,7 +233,7 @@ AND (
 
     @Query("""
 
-        SELECT new com.example.jwt_demo.DTOS.Order.OrderAddProducts(p.id,pid.imageUrl, p.productName, p.sku,p.category, p.stockQuantity, p.lowStockThreshold, p.stock,p.price,1L) FROM Product p
+        SELECT new com.example.jwt_demo.DTOS.Order.OrderAddProducts(p.id,pid.imageUrl, p.productName, p.sku,p.category, p.stockQuantity, p.lowStockThreshold, p.stock,p.price,1L,p.discount) FROM Product p
         LEFT JOIN ProductImageData pid ON pid.product.id = p.id AND pid.imageLogic = 'Main'
         WHERE p.user.id = :id
          and p.visibility = 'Visible'
@@ -256,7 +256,8 @@ SELECT new com.example.jwt_demo.DTOS.Order.OrderAddProducts(
     p.lowStockThreshold,
     p.stock,
     p.price,
-    op.amountOfProduct
+    op.amountOfProduct,
+    p.discount
 )
 FROM OrderProducts op
 JOIN op.product p
@@ -308,6 +309,21 @@ WHERE p.user.id = :userid
 """)
     List<Product> getProductsBriefDataNotSoBrief(
             @Param("userId") Long userId,
+            @Param("prompt") String prompt,
+            Pageable pageable
+    );
+
+    @Query("""
+    SELECT p
+    FROM Product p
+    WHERE  p.visibility = 'Visible' and p.status = 'Enabled'
+    AND (
+        :prompt IS NULL
+        OR LOWER(p.productName) LIKE LOWER(CONCAT('%', :prompt, '%'))
+        OR CAST(p.price AS string) LIKE CONCAT('%', :prompt, '%')
+    )
+""")
+    List<Product> getProductsBriefDataNotSoBriefClientSide(
             @Param("prompt") String prompt,
             Pageable pageable
     );
@@ -704,7 +720,9 @@ SELECT
                       AND pm2.status = 'Enabled'
                       AND pm2.created >= NOW() - INTERVAL 10 DAY
                 )
-        END AS isNew
+        END AS isNew,
+            p.sku,
+            p.uuid
 
 FROM products p
 
@@ -865,7 +883,11 @@ SELECT
                       AND pm2.status = 'Enabled'
                       AND pm2.created >= NOW() - INTERVAL 10 DAY
                 )
-        END AS isNew
+        END AS isNew,
+            
+            p.sku,
+            p.uuid
+
 
 FROM products p
 
@@ -1104,7 +1126,10 @@ SELECT
                       AND pm2.status = 'Enabled'
                       AND pm2.created >= NOW() - INTERVAL 10 DAY
                 )
-        END AS isNew
+        END AS isNew,
+            
+            p.sku,
+            p.uuid
 
 FROM products p
 
@@ -1347,7 +1372,11 @@ SELECT
                       AND pm2.status = 'Enabled'
                       AND pm2.created >= NOW() - INTERVAL 10 DAY
                 )
-        END AS isNew
+        END AS isNew,
+            
+            p.sku,
+            p.uuid
+
 
 FROM products p
             

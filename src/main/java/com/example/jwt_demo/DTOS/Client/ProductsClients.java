@@ -29,5 +29,9 @@ public class ProductsClients {
     private Double stars;
     private Long amountOfReviews;
     private Boolean isNew;
+    private String sku;
+    private String uuid;
+
+
 
 }

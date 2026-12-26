@@ -69,6 +69,7 @@ SELECT new com.example.jwt_demo.DTOS.User.ProfileInformation(
     u.role,
     u.phoneNumber,
     u.bio,
+    u.address,
     u.imageUrl
 )
 FROM User u

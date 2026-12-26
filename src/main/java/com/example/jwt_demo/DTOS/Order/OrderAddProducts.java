@@ -23,5 +23,6 @@ public class OrderAddProducts {
     private Stock stock;
     private Double price;
     private Long amountSelected;
+    private double discount;
 
 }
