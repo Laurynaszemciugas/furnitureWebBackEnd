@@ -33,7 +33,6 @@ public class Orders {
 
     @OneToMany(mappedBy = "order",cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
     @JsonManagedReference("employee")
-    @RequiredField
     private List<OrderEmployees> employees;
 
 
@@ -49,25 +48,18 @@ public class Orders {
 
     private Double totalPrice;
     @Enumerated(EnumType.STRING)
-    @RequiredField
     private OrderStatus orderStatus;
-    @RequiredField
     private String orderNote;
 
     private String userNote;
     private String serverNote;
 
-    @RequiredField
     private LocalDateTime estimatedDueDate;
-    @RequiredField
     private String phoneNumber;
     @Enumerated(EnumType.STRING)
-    @RequiredField
     private PayStatus payStatus;
     @Enumerated(EnumType.STRING)
-    @RequiredField
     private PayMethod payMethod;
-    @RequiredField
     private String billingAddress;
 
     @Enumerated(EnumType.STRING)

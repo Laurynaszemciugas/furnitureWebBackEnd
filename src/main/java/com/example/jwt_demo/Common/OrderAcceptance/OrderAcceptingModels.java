@@ -70,16 +70,7 @@ public class OrderAcceptingModels {
 
     public ResponseEntity<ErrorResponse> saveNewOrder(Orders order, User whoMakesThisOrder){
 
-
-
-
-
-
         Orders newOrder = putInfoIntoNewOrder(order,whoMakesThisOrder);
-
-
-
-
 
 
         // get creator which is admin in this case
@@ -615,7 +606,7 @@ public class OrderAcceptingModels {
 
         Orders newOrder = new Orders();
 
-        newOrder.setOrderNote(order.getOrderNote());
+        newOrder.setUserNote(order.getUserNote());
         newOrder.setOrderStatus(OrderStatus.NEW);
         newOrder.setActiveInactive(ActiveInactive.ACTIVE);
         newOrder.setPayMethod(order.getPayMethod());
@@ -680,17 +671,17 @@ public class OrderAcceptingModels {
 
 
 
-        if(order.getEmployees() == null || order.getEmployees().isEmpty()){
-            throw new ValidationException("No employees are selected", Warnings.ERROR);
-        }
-        else{
+//        if(order.getEmployees() == null || order.getEmployees().isEmpty()){
+//            throw new ValidationException("No employees are selected", Warnings.ERROR);
+//        }
+        if(order.getEmployees() != null) {
             List<OrderEmployees> employees = new ArrayList<>();
-            for(var s : order.getEmployees()){
+            for (var s : order.getEmployees()) {
 
-                if(s.getEmployee().getId() == null){
+                if (s.getEmployee().getId() == null) {
                     throw new ValidationException("Employee doesnt have an id", Warnings.FATAL_ERROR);
                 }
-                Employee employee = employeeRepository.findById(s.getEmployee().getId()).orElseThrow(()-> new ValidationException("Employee not found", Warnings.ERROR));
+                Employee employee = employeeRepository.findById(s.getEmployee().getId()).orElseThrow(() -> new ValidationException("Employee not found", Warnings.ERROR));
 
                 OrderEmployees orderEmployees = new OrderEmployees();
                 orderEmployees.setEmployee(employee);

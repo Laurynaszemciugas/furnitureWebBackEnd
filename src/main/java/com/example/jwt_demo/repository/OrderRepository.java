@@ -90,7 +90,7 @@ SELECT new com.example.jwt_demo.DTOS.Order.OrdersFeedData(
     o.activeInactive
 )
 FROM Orders o
-JOIN o.employees oe
+Left JOIN o.employees oe
 LEFT JOIN o.productsData op
 WHERE o.user.id = :id
 AND(:active IS NULL OR o.activeInactive = :active)
@@ -141,7 +141,7 @@ SELECT
         ELSE CEIL(COUNT(DISTINCT o.id) / :pageCount)
     END
 FROM Orders o
-JOIN o.employees oe
+Left JOIN o.employees oe
 LEFT JOIN o.productsData pd
 WHERE o.user.id = :id  
 AND (:active IS NULL OR o.activeInactive = :active)
@@ -226,7 +226,7 @@ SELECT new com.example.jwt_demo.DTOS.Order.OrdersFeedData(
     o.activeInactive
 )
 FROM Orders o
-JOIN o.employees oe
+LEFT JOIN o.employees oe
 LEFT JOIN o.productsData op
 WHERE o.user.id = :id and o.orderStatus = 'AWAITING_CONFIRMATION' or o.orderStatus = 'NEW' or o.orderStatus = 'LACK_OF_SUPPLY'
 

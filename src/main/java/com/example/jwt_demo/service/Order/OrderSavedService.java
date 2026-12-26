@@ -24,6 +24,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static com.example.jwt_demo.Enums.OrderProcessing.FIRST_COME_FIRST_SERVE;
+
 @Service
 public class OrderSavedService {
 
@@ -509,15 +511,36 @@ public class OrderSavedService {
     public ResponseEntity<ErrorResponse> saveOrder(@RequestBody Orders order, CustomUserDetails userData){
 
 
-        User user = userRepository.findById(userData.getId()).orElseThrow();
+        User user = null;
 
 
 
 
-        if(user.getRole().equals(Role.ANONYMOUS)){
+        if(userData == null){
+
+            Product product = new Product();
+            ProductMultiple productMultiple =  new ProductMultiple();
+
+            for(var s : order.getProductsData()){
+                if(s.getProduct() == null){
+                    productMultiple = multipleProductRepository.findById(s.getProductMultiple().getId()).orElseThrow();
+                    user = userRepository.findById(productMultiple.getUser().getId()).orElseThrow();
+                    break;
+                }
+                else{
+                    product = productRepository.findById(s.getProduct().getId()).orElseThrow();
+                    user = userRepository.findById(product.getUser().getId()).orElseThrow();
+                    break;
+                }
+            }
+
+                    orderAcceptingModels.saveNewOrder(order,user);
 
         }
-        else if (user.getRole().equals(Role.ADMIN)){
+        else if (userData.getRole().equals(Role.ADMIN)){
+
+
+            user = userRepository.findById(userData.getId()).orElseThrow();
 
             OrderProcessing orderProcessing = user.getUserSettingsList().getOrderProcessing();
 
