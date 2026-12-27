@@ -516,10 +516,12 @@ public class OrderSavedService {
 
 
 
-        if(userData == null){
+        if(userData == null || userData.getRole().equals(Role.USER) || userData.getRole().equals(Role.EMPLOYEE)){
 
             Product product = new Product();
             ProductMultiple productMultiple =  new ProductMultiple();
+
+
 
             for(var s : order.getProductsData()){
                 if(s.getProduct() == null){
@@ -534,7 +536,17 @@ public class OrderSavedService {
                 }
             }
 
-                    orderAcceptingModels.saveNewOrder(order,user);
+                     Orders newOrder = orderAcceptingModels.saveNewOrder(order,user);
+
+            if(userData != null){
+                UserOrders userOrders = new UserOrders();
+                userOrders.setOrders(newOrder);
+                userOrders.setUser(user);
+
+                user.getUserOrders().add(userOrders);
+                userRepository.save(user);
+            }
+
 
         }
         else if (userData.getRole().equals(Role.ADMIN)){

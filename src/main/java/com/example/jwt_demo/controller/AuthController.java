@@ -158,10 +158,11 @@ public class AuthController {
                             emailVerified ? Verification.VERIFIED : Verification.NOT_VERIFIED,
                             null,
                             ip,
-                            name + " " + lastName,
+                            name + " " + (lastName == null ? "" : lastName),
                             picture,
                             null,
-                            userSettings);
+                            userSettings,
+                            null);
 
             userSettings.setUser(newUser);
 
@@ -313,7 +314,8 @@ public class AuthController {
                 user.getName() + " " + user.getLastName(),
                 user.getImageUrl() == null ? "No_picture.png" : user.getImageUrl(),
                         null,
-                        userSettings);
+                        userSettings,
+                        null);
 
         userSettings.setUser(newUser);
 
@@ -367,7 +369,8 @@ public class AuthController {
                 user.getName() + " " + user.getLastName(),
                 user.getImageUrl() == null ? "No_picture.png" : user.getImageUrl(),
                 null,
-                userSettings);
+                userSettings,
+                null);
 
         userSettings.setUser(newUser);
 

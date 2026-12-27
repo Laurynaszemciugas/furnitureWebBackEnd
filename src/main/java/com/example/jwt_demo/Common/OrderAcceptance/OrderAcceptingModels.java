@@ -68,7 +68,7 @@ public class OrderAcceptingModels {
     // First come first serve algorithm
     // ===============================================================
 
-    public ResponseEntity<ErrorResponse> saveNewOrder(Orders order, User whoMakesThisOrder){
+    public Orders saveNewOrder(Orders order, User whoMakesThisOrder){
 
         Orders newOrder = putInfoIntoNewOrder(order,whoMakesThisOrder);
 
@@ -90,7 +90,7 @@ public class OrderAcceptingModels {
                 databaseChecks.calculateProductsStock(null, false);
 
 
-                return ResponseEntity.ok(new ErrorResponse(String.format("Order [ORD-%d] was created successfully", newOrder.getId()), Warnings.OK));
+                return newOrder;
             }
             countTheTimesAccordingToUser.put(newOrder.getId(),times);
             throw new ValidationException(order.getOrderCreatedByGmail() + " is not found this is not necessary (PRESS AGAIN TO CONFIRM) ", Warnings.WARNING);
@@ -110,7 +110,7 @@ public class OrderAcceptingModels {
         actionMaker.makeAction(String.format("Order [ORD-%d] was created successfully",newOrder.getId()),whoMakesThisOrder.getId(),null, ActionTrackerEnum.USER, ActionDesciptionEnum.Order_Created);
 
 
-        return ResponseEntity.ok(new ErrorResponse(String.format("Order [ORD-%d] was created successfully and awaiting further actions",newOrder.getId()),Warnings.OK));
+        return newOrder;
     }
 
 
