@@ -8,11 +8,11 @@ import com.example.jwt_demo.Entity.OrderJoin.OrderStepsToComplete;
 import com.example.jwt_demo.Entity.ProductJoin.ProductFinishSteps;
 import com.example.jwt_demo.Enums.*;
 import com.example.jwt_demo.GlobalExseptions.Exseptions.ValidationException;
+import com.example.jwt_demo.controller.Common;
 import com.example.jwt_demo.repository.*;
 import jakarta.transaction.Transactional;
 import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -60,6 +60,9 @@ public class OrderAcceptingModels {
     @Autowired
     Logic logic;
 
+    @Autowired
+    Common common;
+
     Map<Long,Integer> countTheTimesAccordingToUser = new HashMap<>();
 
 
@@ -68,7 +71,7 @@ public class OrderAcceptingModels {
     // First come first serve algorithm
     // ===============================================================
 
-    public Orders saveNewOrder(Orders order, User whoMakesThisOrder){
+    public Orders saveNewOrder(Orders order, User whoMakesThisOrder, Role role){
 
         Orders newOrder = putInfoIntoNewOrder(order,whoMakesThisOrder);
 
@@ -93,7 +96,14 @@ public class OrderAcceptingModels {
                 return newOrder;
             }
             countTheTimesAccordingToUser.put(newOrder.getId(),times);
-            throw new ValidationException(order.getOrderCreatedByGmail() + " is not found this is not necessary (PRESS AGAIN TO CONFIRM) ", Warnings.WARNING);
+            if(role.equals(Role.USER)) {
+                throw new ValidationException(order.getOrderCreatedByGmail() + " is not found Please consider creating an account or loging in this will improve your experience ", Warnings.WARNING);
+
+            }
+            else{
+                throw new ValidationException(order.getOrderCreatedByGmail() + " is not found this is not necessary (PRESS AGAIN TO CONFIRM) ", Warnings.WARNING);
+
+            }
         }
 
 
@@ -620,52 +630,7 @@ public class OrderAcceptingModels {
         newOrder.setUser(userRepository.findById(whoMakesThisOrder.getId()).orElseThrow());
 
 
-
-        if(order.getProductsData() == null || order.getProductsData().isEmpty()){
-            throw new ValidationException("No products are added please add products to continue", Warnings.ERROR);
-        }
-        else{
-
-            Double totalPrice = 0.0;
-
-
-
-            for(var s : order.getProductsData()){
-
-
-
-
-                if(s.getCustomProduct() != null){
-
-                    CustomProduct customProduct = s.getCustomProduct();
-                    customProduct.setUser(newOrder.getUser());
-
-
-
-                    totalPrice += s.getAmountOfProduct() * s.getCustomProduct().getPrice();
-
-                }
-
-                if(s.getProduct() != null){
-                    Product product = productRepository.findById(s.getProduct().getId()).orElseThrow();
-                    totalPrice+= s.getAmountOfProduct()* product.getPrice();
-                }
-                if(s.getProductMultiple() != null){
-                    ProductMultiple product = multipleProductRepository.findById(s.getProductMultiple().getId()).orElseThrow();
-                    totalPrice+= s.getAmountOfProduct()* product.getPrice();
-                }
-
-
-
-
-
-            }
-            newOrder.setTotalPrice(totalPrice);
-
-
-        }
-
-
+        common.calculateTotalOrderPrice(order,newOrder);
 
 
 
@@ -887,9 +852,9 @@ public class OrderAcceptingModels {
 
                 orderProducts.setOrder(newOrder);
                 if (s.getProduct() != null) {
-                    orderProducts.setCost(materialCost(s.getProduct().getId(), s.getAmountOfProduct(), false));
+                    orderProducts.setCost(productCost(s.getProduct().getId(), false));
                 } else {
-                    orderProducts.setCost(materialCost(s.getProductMultiple().getId(), s.getAmountOfProduct(), true));
+                    orderProducts.setCost(productCost(s.getProductMultiple().getId(), true));
                 }
                 orderProducts.setAmountOfProduct(s.getAmountOfProduct());
 
@@ -1299,20 +1264,22 @@ public class OrderAcceptingModels {
     // ===============================================================
     // Calculate material cost according to product
     // ===============================================================
-    public Double materialCost(Long productId, Long amountTaken, boolean multi){
+    public Double productCost(Long productId, boolean multi){
 
         Double price = 0.0;
 
+
+
         if(multi){
             ProductMultiple productMultiple = multipleProductRepository.findById(productId).orElseThrow();
-            price = productMultiple.getPrice();
+            price = common.calculatePrice(productMultiple.getPrice(),productMultiple.getDiscount());
         }
         else {
             Product product = productRepository.findById(productId).orElseThrow();
-            price = product.getPrice();
+            price = common.calculatePrice(product.getPrice(),product.getDiscount());
         }
 
-        return price * amountTaken;
+        return price;
 
 
     }

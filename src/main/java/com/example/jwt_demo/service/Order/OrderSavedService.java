@@ -19,12 +19,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
-import static com.example.jwt_demo.Enums.OrderProcessing.FIRST_COME_FIRST_SERVE;
 
 @Service
 public class OrderSavedService {
@@ -248,9 +245,8 @@ public class OrderSavedService {
                     orderProducts.setAmountOfProduct(s.getAmountOfProduct());
                     orderProducts.setProduct(product);
                     orderProducts.setCost(
-                            orderAcceptingModels.materialCost(
+                            orderAcceptingModels.productCost(
                                     productId,
-                                    s.getAmountOfProduct(),
                                     true
                             )
                     );
@@ -261,7 +257,7 @@ public class OrderSavedService {
                     orderProducts.setProductMultiple(existingProduct);
                     orderProducts.setProduct(product);
                     orderProducts.setOrder(sameExistingOrder);
-                    orderProducts.setCost(orderAcceptingModels.materialCost(s.getProductMultiple().getId(), s.getAmountOfProduct(),true));
+                    orderProducts.setCost(orderAcceptingModels.productCost(s.getProductMultiple().getId(),true));
                     orderProducts.setAmountOfProduct(s.getAmountOfProduct());
                     products.add(orderProducts);
                 }
@@ -291,9 +287,8 @@ public class OrderSavedService {
                 if(orderProducts != null){
                     orderProducts.setAmountOfProduct(s.getAmountOfProduct());
                     orderProducts.setCost(
-                            orderAcceptingModels.materialCost(
+                            orderAcceptingModels.productCost(
                                     productId,
-                                    s.getAmountOfProduct(),
                                     false
                             )
                     );
@@ -303,7 +298,7 @@ public class OrderSavedService {
                     orderProducts = new OrderProducts();
                     orderProducts.setProduct(existingProduct);
                     orderProducts.setOrder(sameExistingOrder);
-                    orderProducts.setCost(orderAcceptingModels.materialCost(s.getProduct().getId(), s.getAmountOfProduct(),false));
+                    orderProducts.setCost(orderAcceptingModels.productCost(s.getProduct().getId(),false));
                     orderProducts.setAmountOfProduct(s.getAmountOfProduct());
                     products.add(orderProducts);
 
@@ -536,7 +531,7 @@ public class OrderSavedService {
                 }
             }
 
-                     Orders newOrder = orderAcceptingModels.saveNewOrder(order,user);
+                     Orders newOrder = orderAcceptingModels.saveNewOrder(order,user,Role.USER);
 
             if(userData != null){
                 UserOrders userOrders = new UserOrders();
@@ -559,7 +554,7 @@ public class OrderSavedService {
 
             switch (orderProcessing){
                 case FIRST_COME_FIRST_SERVE -> {
-                    orderAcceptingModels.saveNewOrder(order,user);
+                    orderAcceptingModels.saveNewOrder(order,user,Role.ADMIN);
                 }
                 case MAXIMIZE_ORDER -> {
                     Orders saveOrder = orderAcceptingModels.putInfoIntoNewOrder(order,user);
