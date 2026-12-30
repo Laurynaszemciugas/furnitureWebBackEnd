@@ -19,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -60,6 +61,8 @@ public class OrderSavedService {
     @Autowired
     MultipleProductRepository multipleProductRepository;
 
+    @Autowired
+    UserOrderRepository clientOrderRepository;
 
     // save modified order
     @SneakyThrows
@@ -107,6 +110,7 @@ public class OrderSavedService {
                 if(canContinue) {
                     // retake the reserve and stock
                     if ((newStatus.equals(OrderStatus.Pending) || newStatus.equals(OrderStatus.In_Progress)) && oldStatus.equals(OrderStatus.CANCELLED)) {
+                        sameExistingOrder.setFinished(null);
                         databaseChecks.addRemoveChangeReserveStock(order.getId(), true, true);
                         message = "Stock was deducted from materials and reserve added";
                         used = true;
@@ -114,7 +118,7 @@ public class OrderSavedService {
                     // remove the reserve
                     if(!used) {
                         if ((oldStatus.equals(OrderStatus.Pending) || oldStatus.equals(OrderStatus.In_Progress)) && newStatus.equals(OrderStatus.Finished)) {
-
+                            sameExistingOrder.setFinished(LocalDateTime.now());
                             databaseChecks.addRemoveChangeReserveStock(order.getId(), false, false);
                             message = "Reserve for [" + order.getId() + "] was removed";
                             used = true;
@@ -123,6 +127,7 @@ public class OrderSavedService {
                     // remove the reserve and return the material stock back
                     if(!used) {
                         if ((oldStatus.equals(OrderStatus.Pending) || oldStatus.equals(OrderStatus.In_Progress)) && newStatus.equals(OrderStatus.CANCELLED)) {
+                            sameExistingOrder.setFinished(null);
                             databaseChecks.addRemoveChangeReserveStock(order.getId(), true, false);
                             message = "Stock was returned and the reserve was removed";
                         }
@@ -534,12 +539,16 @@ public class OrderSavedService {
                      Orders newOrder = orderAcceptingModels.saveNewOrder(order,user,Role.USER);
 
             if(userData != null){
+
+                User buyer = userRepository.findById(userData.getId()).orElseThrow();
                 UserOrders userOrders = new UserOrders();
                 userOrders.setOrders(newOrder);
-                userOrders.setUser(user);
+                userOrders.setUser(buyer);
 
-                user.getUserOrders().add(userOrders);
-                userRepository.save(user);
+                clientOrderRepository.save(userOrders);
+
+
+
             }
 
 
@@ -566,7 +575,7 @@ public class OrderSavedService {
 
         }
 
-        orderRepository.incrementProductsFinished(order.getId());
+//        orderRepository.incrementProductsFinished(order.getId());
 
         return ResponseEntity.ok(new ErrorResponse(String.format("Order created",order.getId()),Warnings.OK));
 

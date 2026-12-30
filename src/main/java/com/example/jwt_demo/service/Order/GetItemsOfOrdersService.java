@@ -337,6 +337,7 @@ public class GetItemsOfOrdersService {
         }
 
         if(canBeSetAsFinished){
+            order.setFinished(LocalDateTime.now());
             order.setOrderStatus(OrderStatus.Finished);
             databaseChecks.addRemoveChangeReserveStock(order.getId(), false,false);
         }
@@ -429,6 +430,7 @@ public class GetItemsOfOrdersService {
         }
 
         if(canBeSetAsFinished){
+            order.setFinished(LocalDateTime.now());
             order.setOrderStatus(OrderStatus.Finished);
             databaseChecks.addRemoveChangeReserveStock(order.getId(),false,false);
         }

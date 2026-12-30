@@ -70,7 +70,6 @@ public class Orders {
     @CreationTimestamp
     private LocalDate createdDate;
 
-
     private LocalDateTime Finished;
 
     private Long estimatedFinishTimeMinutes;

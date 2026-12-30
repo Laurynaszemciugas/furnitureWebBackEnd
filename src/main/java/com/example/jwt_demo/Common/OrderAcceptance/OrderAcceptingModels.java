@@ -82,6 +82,8 @@ public class OrderAcceptingModels {
         User buyer = userRepository.findByGmail(order.getOrderCreatedByGmail());
         newOrder.setUser(creator);
         newOrder.setOrderPlacedBy(buyer);
+
+
         if(buyer == null){
             int times = 1;
             if (!countTheTimesAccordingToUser.isEmpty() && countTheTimesAccordingToUser.get(newOrder.getId()).equals(1)) {
@@ -104,6 +106,16 @@ public class OrderAcceptingModels {
                 throw new ValidationException(order.getOrderCreatedByGmail() + " is not found this is not necessary (PRESS AGAIN TO CONFIRM) ", Warnings.WARNING);
 
             }
+        }
+        else{
+
+
+
+            orderRepository.save(newOrder);
+            databaseChecks.calculateMaterialsStock(newOrder.getId());
+            databaseChecks.addReserveFromCreatedOrder(newOrder.getId());
+            databaseChecks.calculateProductsStock(null, false);
+
         }
 
 
