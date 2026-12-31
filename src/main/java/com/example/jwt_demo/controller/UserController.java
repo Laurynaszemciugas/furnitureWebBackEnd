@@ -2,15 +2,14 @@ package com.example.jwt_demo.controller;
 
 import com.example.jwt_demo.Common.ConvertImages;
 import com.example.jwt_demo.Common.ErrorResponse;
-import com.example.jwt_demo.DTOS.User.AccountOverview;
-import com.example.jwt_demo.DTOS.User.Appearance;
-import com.example.jwt_demo.DTOS.User.PersonalPrefrences;
-import com.example.jwt_demo.DTOS.User.ProfileInformation;
+import com.example.jwt_demo.DTOS.User.*;
 import com.example.jwt_demo.Entity.User;
+import com.example.jwt_demo.Entity.UserOrders;
 import com.example.jwt_demo.Entity.UserSettings;
 import com.example.jwt_demo.Enums.Role;
 import com.example.jwt_demo.Enums.Warnings;
 import com.example.jwt_demo.GlobalExseptions.Exseptions.ValidationException;
+import com.example.jwt_demo.repository.UserOrderRepository;
 import com.example.jwt_demo.repository.UserRepository;
 import com.example.jwt_demo.security.CustomUserDetails;
 import lombok.SneakyThrows;
@@ -18,6 +17,8 @@ import org.hibernate.event.spi.SaveOrUpdateEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 
 @RestController
@@ -33,6 +34,9 @@ public class UserController {
 
     @Autowired
     ConvertImages convertImages;
+
+    @Autowired
+    UserOrderRepository userOrderRepository;
 
 
     @GetMapping("/getProfileInfo")
@@ -235,6 +239,18 @@ public class UserController {
 
 
         return ResponseEntity.ok(new ErrorResponse("Successfully changed sidebar",Warnings.OK));
+
+    }
+
+
+
+    @GetMapping("/userOrdersList")
+    public ResponseEntity<List<OrdersOfUsers>> userOrdersList (){
+
+        CustomUserDetails user = common.getUserData();
+
+
+        return ResponseEntity.ok(userOrderRepository.userOrdersList(user.getId()));
 
     }
 
